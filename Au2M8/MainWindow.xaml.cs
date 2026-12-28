@@ -136,6 +136,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            DeveloperDiagnostics.WriteException("HandledException", ex);
             StatusText.Text = $"Could not start recording: {ex.Message}";
             MessageBox.Show(this, ex.Message, "Au2M8 recording error", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
@@ -333,6 +334,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            DeveloperDiagnostics.WriteException("HandledException", ex);
             StatusText.Text = $"Playback stopped: {ex.Message}";
             MessageBox.Show(this, ex.Message, "Playback stopped", MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
@@ -479,6 +481,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            DeveloperDiagnostics.WriteException("HandledException", ex);
             StatusText.Text = $"Screen monitoring error: {ex.Message}";
             MessageBox.Show(this, ex.Message, "Screen monitor error", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
@@ -520,6 +523,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            DeveloperDiagnostics.WriteException("HandledException", ex);
             StatusText.Text = $"Text reading failed: {ex.Message}";
             MessageBox.Show(this, ex.Message, "Screen text reading", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
@@ -622,6 +626,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            DeveloperDiagnostics.WriteException("HandledException", ex);
             StatusText.Text = $"Text transfer failed: {ex.Message}";
             MessageBox.Show(this, ex.Message, "Text transfer", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
@@ -717,6 +722,7 @@ public partial class MainWindow : Window
         catch (OperationCanceledException) { StatusText.Text = "Monitor sequence cancelled."; }
         catch (Exception ex)
         {
+            DeveloperDiagnostics.WriteException("HandledException", ex);
             StatusText.Text = $"Monitor sequence failed: {ex.Message}";
             MessageBox.Show(this, ex.Message, "Monitor sequence", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
@@ -759,6 +765,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            DeveloperDiagnostics.WriteException("HandledException", ex);
             StatusText.Text = $"Could not save recording: {ex.Message}";
             MessageBox.Show(this, ex.Message, "Could not save recording",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -869,6 +876,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            DeveloperDiagnostics.WriteException("HandledException", ex);
             ChatMemoryStatusText.Text = "Could not load local chat memory: " + ex.Message;
         }
     }
@@ -885,6 +893,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            DeveloperDiagnostics.WriteException("HandledException", ex);
             ChatMemoryStatusText.Text = "Could not save local chat memory: " + ex.Message;
         }
     }
@@ -971,6 +980,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            DeveloperDiagnostics.WriteException("HandledException", ex);
             ChatHistoryBox.AppendText(Environment.NewLine + "[Local AI error: " + ex.Message + "]" + Environment.NewLine + Environment.NewLine);
             ChatMemoryStatusText.Text = "Local AI error: " + ex.Message;
         }
@@ -1024,6 +1034,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            DeveloperDiagnostics.WriteException("HandledException", ex);
             ChatMemoryStatusText.Text = "Could not delete local AI memory: " + ex.Message;
         }
     }
