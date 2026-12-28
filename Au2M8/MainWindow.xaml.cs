@@ -706,14 +706,20 @@ public partial class MainWindow : Window
             "5. Queue: select recordings and add them to the queue. Set passes from 1 to 100, then click Play queue. " +
             "The queue stops if playback is declined, invalid, interrupted, or fails. F12 or Stop playback cancels it.\n\n" +
             "6. Screen trigger: select an area with the mouse or enter primary-display coordinates. Set how long it " +
-            "must remain unchanged. Optionally wait for a sampled change first, then play a selected recording or queue. " +
-            "Cancel wait stops monitoring. It samples 256 pixels every 500 ms; it does not perform OCR or understand text.\n\n" +
+            "must remain unchanged. Optionally wait for a sampled change first. Cancel wait stops monitoring. " +
+            "It samples 256 pixels every 500 ms.\n\n" +
+            "7. Text reading and transfer: Read text in the selected area to inspect Windows accessibility controls. " +
+            "Scrollable controls are inspected at multiple vertical/horizontal positions and their original scroll " +
+            "positions are restored when possible. Choose a destination app by switching to it during the capture " +
+            "countdown and leave its intended input field focused. Automatic transfer after stability is enabled by " +
+            "default; enable Request Approval to preview and approve each transfer. Text is sent as Unicode keyboard " +
+            "input without using the clipboard.\n\n" +
             "Offline and privacy: Au2M8 is designed to run locally. Recordings are stored on this PC. Keyboard " +
             "recordings may contain sensitive input; review and delete them when no longer needed.\n\n" +
-            "Limitations: target protection checks application process names, not exact window titles or individual " +
-            "controls. OCR/text recognition and an editable multi-step workflow designer are not implemented yet. " +
-            "Screen monitoring is a basic sampled-pixel trigger, not a guarantee that an app " +
-            "has finished loading or that a particular message appeared.";
+            "Limitations: accessible text depends on what each app exposes to Windows UI Automation. OCR fallback " +
+            "for graphics-only or inaccessible text is not implemented yet. Scroll inspection is best-effort and " +
+            "cannot guarantee every hidden item is exposed. Destination transfer requires the intended input field " +
+            "to remain focused. Target protection checks process names, not exact controls or window titles.";
         MessageBox.Show(this, help, "Au2M8 Help", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
