@@ -120,8 +120,8 @@ public sealed class MouseRecorder
                     AddEvent(new MouseEventData
                     {
                         Kind = msg is WmKeyDown or WmSysKeyDown ? "KeyDown" : "KeyUp",
-                        KeyCode = key.vkCode,
-                        ScanCode = key.scanCode,
+                        KeyCode = (int)key.vkCode,
+                        ScanCode = (int)key.scanCode,
                         KeyExtended = (key.flags & 0x01) != 0
                     });
             }
