@@ -62,6 +62,7 @@
             <StackPanel Grid.Column="2" Margin="4,0"><TextBlock Text="Width" FontSize="11"/><TextBox x:Name="RegionWidthBox" Text="400" Padding="5"/></StackPanel>
             <StackPanel Grid.Column="3" Margin="4,0,0,0"><TextBlock Text="Height" FontSize="11"/><TextBox x:Name="RegionHeightBox" Text="250" Padding="5"/></StackPanel>
           </Grid>
+          <Button Content="Select area with mouse…" Click="SelectRegion_Click" HorizontalAlignment="Left" Margin="0,0,0,8"/>
           <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
             <TextBlock Text="Stable seconds" VerticalAlignment="Center" FontSize="12"/>
             <TextBox x:Name="StableSecondsBox" Text="3" Width="48" Margin="8,0,0,0" Padding="5"/>
@@ -72,7 +73,7 @@
             <Button x:Name="MonitorStartButton" Content="Wait until stable" Click="MonitorStart_Click"/>
             <Button x:Name="MonitorStopButton" Content="Cancel wait" Click="MonitorStop_Click" IsEnabled="False"/>
           </WrapPanel>
-          <TextBlock Text="Enter screen coordinates in pixels. The region must fit on the primary display. This detects visual stability, not text or meaning." Foreground="#5E7482" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,8"/>
+          <TextBlock Text="Drag on the screen to choose an area, or enter coordinates manually. This detects visual stability, not text or meaning." Foreground="#5E7482" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,8"/>
           <Separator Margin="0,6,0,12"/>
           <TextBlock Text="CURRENT BUILD" FontWeight="Bold" FontSize="12"/>
           <TextBlock Text="Mouse + optional keyboard recording and playback" TextWrapping="Wrap" Margin="0,4,0,0"/>
