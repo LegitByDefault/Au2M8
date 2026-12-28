@@ -14,7 +14,8 @@ public partial class PermissionProfilesWindow : Window
         InitializeComponent();
         foreach (var profile in PermissionProfileStore.Load()) _profiles.Add(profile);
         ProfilesList.ItemsSource = _profiles;
-        ProfilesList.SelectedIndex = 0;
+        ActiveProfileText.Text = "Active profile: " + PermissionProfileStore.GetActiveName(_profiles);
+        ProfilesList.SelectedItem = _profiles.FirstOrDefault(p => string.Equals(p.Name, PermissionProfileStore.GetActiveName(_profiles), StringComparison.OrdinalIgnoreCase)) ?? _profiles[0];
     }
 
     private PermissionProfile? Selected => ProfilesList.SelectedItem as PermissionProfile;
@@ -48,6 +49,11 @@ public partial class PermissionProfilesWindow : Window
     {
         if (Selected is null) return;
         var p = Selected;
+        if (p.IsBuiltIn)
+        {
+            StatusText.Text = "Built-in profiles are templates. Duplicate this profile to edit a custom copy.";
+            return;
+        }
         p.ScreenReading = ScreenReadingCheck.IsChecked == true;
         p.MouseControl = MouseControlCheck.IsChecked == true;
         p.KeyboardControl = KeyboardControlCheck.IsChecked == true;
@@ -64,6 +70,14 @@ public partial class PermissionProfilesWindow : Window
         p.AllowedFolders = string.Join(";", AllowedFoldersBox.Text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         PermissionProfileStore.Save(_profiles);
         StatusText.Text = $"Saved '{p.Name}' locally.";
+    }
+
+    private void ActivateProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selected is null) return;
+        PermissionProfileStore.SetActiveName(Selected.Name);
+        ActiveProfileText.Text = "Active profile: " + Selected.Name;
+        StatusText.Text = "Selected profile saved as active. AI action enforcement is not connected yet.";
     }
 
     private void CreateProfile_Click(object sender, RoutedEventArgs e)
