@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Text;
 
 namespace Au2M8;
@@ -91,7 +92,7 @@ public static class LocalAiChat
         {
             while (true)
             {
-                var count = await process.StandardOutput.ReadAsync(buffer, 0, buffer.Length, cancellationToken);
+                var count = await process.StandardOutput.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
                 if (count == 0) break;
                 var chunk = new string(buffer, 0, count);
                 output.Append(chunk);
