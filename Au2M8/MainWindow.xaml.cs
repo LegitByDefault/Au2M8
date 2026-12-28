@@ -225,6 +225,32 @@ public partial class MainWindow : Window
     }
 
 
+    private void SelectRegion_Click(object sender, RoutedEventArgs e)
+    {
+        Hide();
+        try
+        {
+            var selector = new RegionSelectionWindow();
+            if (selector.ShowDialog() == true)
+            {
+                RegionXBox.Text = selector.RegionX.ToString();
+                RegionYBox.Text = selector.RegionY.ToString();
+                RegionWidthBox.Text = selector.RegionWidth.ToString();
+                RegionHeightBox.Text = selector.RegionHeight.ToString();
+                StatusText.Text = $"Selected screen area: {selector.RegionX}, {selector.RegionY}, {selector.RegionWidth} × {selector.RegionHeight}.";
+            }
+            else
+            {
+                StatusText.Text = "Screen area selection cancelled.";
+            }
+        }
+        finally
+        {
+            Show();
+            Activate();
+        }
+    }
+
     private async void MonitorStart_Click(object sender, RoutedEventArgs e)
     {
         if (_monitorCts is not null) return;
