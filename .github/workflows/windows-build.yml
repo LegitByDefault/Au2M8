@@ -49,13 +49,19 @@ jobs:
           Expand-Archive -Path $runtimeZip -DestinationPath $runtimeExtract -Force
           $cli = Get-ChildItem $runtimeExtract -Filter 'llama-cli.exe' -Recurse | Select-Object -First 1
           if (-not $cli) { throw 'llama-cli.exe was not found in the verified runtime archive.' }
-          Copy-Item (Join-Path $cli.DirectoryName '*') $runtime -Recurse -Force
+          Copy-Item $cli.FullName $runtime -Force
+          Get-ChildItem $runtimeExtract -Filter '*.dll' -Recurse | Copy-Item -Destination $runtime -Force
           if (-not (Test-Path (Join-Path $runtime 'llama-cli.exe'))) { throw 'Could not stage llama-cli.exe.' }
+          & (Join-Path $runtime 'llama-cli.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw 'Bundled llama.cpp executable failed its startup check.' }
 
           $model = Join-Path $models 'Qwen3-0.6B-Q4_0.gguf'
           Invoke-WebRequest -Uri 'https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf?download=true' -OutFile $model
           $modelHash = (Get-FileHash $model -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($modelHash -ne 'da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4') { throw 'Qwen3 model SHA256 verification failed.' }
+          $smokeOutput = & (Join-Path $runtime 'llama-cli.exe') -m $model -p 'Reply with one short greeting.' -n 8 -c 1024 -t 2 --jinja --single-turn --simple-io --no-display-prompt --no-show-timings --no-warmup 2>&1
+          if ($LASTEXITCODE -ne 0) { throw ('Bundled local model smoke test failed: ' + ($smokeOutput -join ' ')) }
+          Write-Host 'Bundled Qwen3 model inference smoke test passed.'
 
           Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/ggml-org/llama.cpp/b13753/LICENSE' -OutFile (Join-Path $licenses 'llama.cpp-MIT-LICENSE.txt')
           Invoke-WebRequest -Uri 'https://huggingface.co/Qwen/Qwen3-0.6B/resolve/main/LICENSE' -OutFile (Join-Path $licenses 'Qwen3-Apache-2.0-LICENSE.txt')
