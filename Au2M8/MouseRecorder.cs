@@ -5,12 +5,14 @@ namespace Au2M8;
 
 public sealed class MouseRecorder
 {
-    private const int WhMouseLl = 14;
+    private const int WhKeyboardLl = 13, WhMouseLl = 14;
     private const int WmMouseMove = 0x0200, WmLButtonDown = 0x0201, WmLButtonUp = 0x0202,
         WmRButtonDown = 0x0204, WmRButtonUp = 0x0205, WmMButtonDown = 0x0207,
         WmMButtonUp = 0x0208, WmMouseWheel = 0x020A;
-    private nint _hook;
-    private Native.LowLevelMouseProc? _callback;
+    private const int WmKeyDown = 0x0100, WmKeyUp = 0x0101, WmSysKeyDown = 0x0104, WmSysKeyUp = 0x0105;
+    private nint _mouseHook, _keyboardHook;
+    private Native.LowLevelMouseProc? _mouseCallback;
+    private Native.LowLevelKeyboardProc? _keyboardCallback;
     private readonly Stopwatch _clock = new();
     private long _lastMoveMs;
     public List<MouseEventData> Events { get; private set; } = new();
@@ -21,23 +23,53 @@ public sealed class MouseRecorder
         Stop();
         Events = new();
         _clock.Restart();
-        _callback = HookCallback;
         using var process = Process.GetCurrentProcess();
         using var module = process.MainModule!;
-        _hook = Native.SetWindowsHookEx(WhMouseLl, _callback,
-            Native.GetModuleHandle(module.ModuleName), 0);
-        if (_hook == 0) throw new InvalidOperationException("Windows could not start the mouse recording hook.");
+        var moduleHandle = Native.GetModuleHandle(module.ModuleName);
+        _mouseCallback = MouseHookCallback;
+        _keyboardCallback = KeyboardHookCallback;
+        _mouseHook = Native.SetWindowsHookEx(WhMouseLl, _mouseCallback, moduleHandle, 0);
+        if (_mouseHook == 0)
+        {
+            Stop();
+            throw new InvalidOperationException("Windows could not start the mouse recording hook.");
+        }
+        _keyboardHook = Native.SetWindowsHookEx(WhKeyboardLl, _keyboardCallback, moduleHandle, 0);
+        if (_keyboardHook == 0)
+        {
+            Stop();
+            throw new InvalidOperationException("Windows could not start the keyboard recording hook.");
+        }
     }
 
     public void Stop()
     {
-        if (_hook != 0) Native.UnhookWindowsHookEx(_hook);
-        _hook = 0;
-        _callback = null;
+        if (_mouseHook != 0) Native.UnhookWindowsHookEx(_mouseHook);
+        if (_keyboardHook != 0) Native.UnhookWindowsHookEx(_keyboardHook);
+        _mouseHook = 0;
+        _keyboardHook = 0;
+        _mouseCallback = null;
+        _keyboardCallback = null;
         _clock.Stop();
     }
 
-    private nint HookCallback(int code, nint wParam, nint lParam)
+    private bool IsOurForegroundWindow()
+    {
+        var hwnd = Native.GetForegroundWindow();
+        Native.GetWindowThreadProcessId(hwnd, out var processId);
+        return processId == (uint)Environment.ProcessId;
+    }
+
+    private void AddEvent(MouseEventData item)
+    {
+        var elapsed = _clock.ElapsedMilliseconds;
+        item.AtMs = elapsed;
+        item.DelayMs = Events.Count == 0 ? 0 : Math.Max(0, elapsed - Events[^1].AtMs);
+        Events.Add(item);
+        EventAdded?.Invoke(this, EventArgs.Empty);
+    }
+
+    private nint MouseHookCallback(int code, nint wParam, nint lParam)
     {
         if (code >= 0)
         {
@@ -48,10 +80,9 @@ public sealed class MouseRecorder
                 var data = Marshal.PtrToStructure<Native.MSLLHOOKSTRUCT>(lParam);
                 var target = Native.WindowFromPoint(data.pt);
                 Native.GetWindowThreadProcessId(target, out var targetProcessId);
-                if (targetProcessId == (uint)Environment.ProcessId)
-                    return Native.CallNextHookEx(_hook, code, wParam, lParam);
                 var elapsed = _clock.ElapsedMilliseconds;
-                if (msg != WmMouseMove || elapsed - _lastMoveMs >= 18)
+                if (targetProcessId != (uint)Environment.ProcessId &&
+                    (msg != WmMouseMove || elapsed - _lastMoveMs >= 18))
                 {
                     if (msg == WmMouseMove) _lastMoveMs = elapsed;
                     var kind = msg switch
@@ -62,18 +93,37 @@ public sealed class MouseRecorder
                         WmMButtonDown => "MiddleDown", WmMButtonUp => "MiddleUp",
                         WmMouseWheel => "Wheel", _ => "Unknown"
                     };
-                    Events.Add(new MouseEventData
+                    AddEvent(new MouseEventData
                     {
                         X = data.pt.x, Y = data.pt.y, Kind = kind,
-                        WheelDelta = msg == WmMouseWheel ? unchecked((short)(data.mouseData >> 16)) : 0,
-                        DelayMs = Events.Count == 0 ? 0 : Math.Max(0, elapsed - Events[^1].AtMs),
-                        AtMs = elapsed
+                        WheelDelta = msg == WmMouseWheel ? unchecked((short)(data.mouseData >> 16)) : 0
                     });
-                    EventAdded?.Invoke(this, EventArgs.Empty);
                 }
             }
         }
-        return Native.CallNextHookEx(_hook, code, wParam, lParam);
+        return Native.CallNextHookEx(_mouseHook, code, wParam, lParam);
+    }
+
+    private nint KeyboardHookCallback(int code, nint wParam, nint lParam)
+    {
+        if (code >= 0 && !IsOurForegroundWindow())
+        {
+            var msg = wParam.ToInt32();
+            if (msg is WmKeyDown or WmKeyUp or WmSysKeyDown or WmSysKeyUp)
+            {
+                var key = Marshal.PtrToStructure<Native.KBDLLHOOKSTRUCT>(lParam);
+                // F12 is reserved as the emergency stop and is deliberately not recorded.
+                if (key.vkCode != 0x7B)
+                    AddEvent(new MouseEventData
+                    {
+                        Kind = msg is WmKeyDown or WmSysKeyDown ? "KeyDown" : "KeyUp",
+                        KeyCode = key.vkCode,
+                        ScanCode = key.scanCode,
+                        KeyExtended = (key.flags & 0x01) != 0
+                    });
+            }
+        }
+        return Native.CallNextHookEx(_keyboardHook, code, wParam, lParam);
     }
 
     public static async Task PlayAsync(IReadOnlyList<MouseEventData> events, Func<bool> keepGoing)
@@ -83,6 +133,27 @@ public sealed class MouseRecorder
             if (!keepGoing()) break;
             await Task.Delay((int)Math.Clamp(e.DelayMs, 0, 5000));
             if (!keepGoing()) break;
+
+            if (e.Kind is "KeyDown" or "KeyUp")
+            {
+                var keyInput = new Native.INPUT
+                {
+                    type = Native.InputKeyboard,
+                    U = new Native.InputUnion
+                    {
+                        ki = new Native.KEYBDINPUT
+                        {
+                            wVk = (ushort)e.KeyCode,
+                            wScan = (ushort)e.ScanCode,
+                            dwFlags = (e.Kind == "KeyUp" ? Native.KeyEventFKeyUp : 0) |
+                                      (e.KeyExtended ? Native.KeyEventFExtendedKey : 0)
+                        }
+                    }
+                };
+                Native.SendInput(1, new[] { keyInput }, Marshal.SizeOf<Native.INPUT>());
+                continue;
+            }
+
             Native.SetCursorPos(e.X, e.Y);
             uint flag = e.Kind switch
             {
@@ -110,6 +181,9 @@ public sealed class MouseEventData
     public int Y { get; set; }
     public string Kind { get; set; } = "Move";
     public int WheelDelta { get; set; }
+    public int KeyCode { get; set; }
+    public int ScanCode { get; set; }
+    public bool KeyExtended { get; set; }
     public long AtMs { get; set; }
     public long DelayMs { get; set; }
 }
@@ -117,32 +191,45 @@ public sealed class MouseEventData
 internal static class Native
 {
     public delegate nint LowLevelMouseProc(int nCode, nint wParam, nint lParam);
+    public delegate nint LowLevelKeyboardProc(int nCode, nint wParam, nint lParam);
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int x, y; }
     [StructLayout(LayoutKind.Sequential)] public struct MSLLHOOKSTRUCT
     {
         public POINT pt; public uint mouseData, flags, time; public nint dwExtraInfo;
     }
+    [StructLayout(LayoutKind.Sequential)] public struct KBDLLHOOKSTRUCT
+    {
+        public uint vkCode, scanCode, flags, time; public nint dwExtraInfo;
+    }
     [StructLayout(LayoutKind.Sequential)] public struct MOUSEINPUT
     {
         public int dx, dy; public uint mouseData, dwFlags, time; public nint dwExtraInfo;
     }
+    [StructLayout(LayoutKind.Sequential)] public struct KEYBDINPUT
+    {
+        public ushort wVk, wScan; public uint dwFlags, time; public nint dwExtraInfo;
+    }
     [StructLayout(LayoutKind.Explicit)] public struct InputUnion
     {
         [FieldOffset(0)] public MOUSEINPUT mi;
+        [FieldOffset(0)] public KEYBDINPUT ki;
     }
     [StructLayout(LayoutKind.Sequential)] public struct INPUT
     {
         public uint type; public InputUnion U;
     }
-    public const uint InputMouse = 0, MouseEventFLeftDown = 0x0002, MouseEventFLeftUp = 0x0004,
+    public const uint InputMouse = 0, InputKeyboard = 1, KeyEventFKeyUp = 0x0002,
+        KeyEventFExtendedKey = 0x0001, MouseEventFLeftDown = 0x0002, MouseEventFLeftUp = 0x0004,
         MouseEventFRightDown = 0x0008, MouseEventFRightUp = 0x0010, MouseEventFMiddleDown = 0x0020,
         MouseEventFMiddleUp = 0x0040, MouseEventFWheel = 0x0800;
     [DllImport("user32.dll", SetLastError = true)] public static extern nint SetWindowsHookEx(int idHook, LowLevelMouseProc callback, nint hMod, uint threadId);
+    [DllImport("user32.dll", SetLastError = true)] public static extern nint SetWindowsHookEx(int idHook, LowLevelKeyboardProc callback, nint hMod, uint threadId);
     [DllImport("user32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool UnhookWindowsHookEx(nint hook);
     [DllImport("user32.dll")] public static extern nint CallNextHookEx(nint hook, int code, nint wParam, nint lParam);
     [DllImport("kernel32.dll", CharSet = CharSet.Auto)] public static extern nint GetModuleHandle(string? moduleName);
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern nint WindowFromPoint(POINT point);
+    [DllImport("user32.dll")] public static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(nint hwnd, out uint processId);
     [DllImport("user32.dll", SetLastError = true)] public static extern uint SendInput(uint count, INPUT[] inputs, int size);
     [DllImport("user32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool RegisterHotKey(nint hwnd, int id, uint modifiers, uint virtualKey);
