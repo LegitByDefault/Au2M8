@@ -48,8 +48,11 @@ jobs:
           $runtimeExtract = 'artifacts/llama-runtime-extract'
           Expand-Archive -Path $runtimeZip -DestinationPath $runtimeExtract -Force
           $cli = Get-ChildItem $runtimeExtract -Filter 'llama-cli.exe' -Recurse | Select-Object -First 1
+          $server = Get-ChildItem $runtimeExtract -Filter 'llama-server.exe' -Recurse | Select-Object -First 1
           if (-not $cli) { throw 'llama-cli.exe was not found in the verified runtime archive.' }
+          if (-not $server) { throw 'llama-server.exe was not found in the verified runtime archive.' }
           Copy-Item $cli.FullName $runtime -Force
+          Copy-Item $server.FullName $runtime -Force
           Get-ChildItem $runtimeExtract -Filter '*.dll' -Recurse | Copy-Item -Destination $runtime -Force
           if (-not (Test-Path (Join-Path $runtime 'llama-cli.exe'))) { throw 'Could not stage llama-cli.exe.' }
           & (Join-Path $runtime 'llama-cli.exe') --version
