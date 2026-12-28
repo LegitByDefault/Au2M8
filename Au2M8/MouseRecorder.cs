@@ -22,6 +22,7 @@ public sealed class MouseRecorder
     {
         Stop();
         Events = new();
+        _lastMoveMs = 0;
         _clock.Restart();
         using var process = Process.GetCurrentProcess();
         using var module = process.MainModule!;
