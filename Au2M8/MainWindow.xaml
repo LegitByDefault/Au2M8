@@ -143,6 +143,7 @@
               <TextBlock Text="These panels are supplied to the local model with each message. Your instructions and notes remain separate from AI Notes." TextWrapping="Wrap" FontSize="10" Foreground="#526D7C" Margin="0,0,0,8"/>
               <GroupBox Header="01 · AI NOTES (assistant-owned)" Margin="0,0,0,6">
                 <StackPanel Margin="6">
+                  <CheckBox x:Name="IncludeAiNotesCheck" Content="Include AI Notes in this chat" IsChecked="True" Click="ChatPanelToggle_Click"/>
                   <TextBlock Text="Persistent notes the assistant can maintain for this chat." FontSize="10" Foreground="#526D7C" TextWrapping="Wrap"/>
                   <TextBox x:Name="AiNotesBox" MinHeight="55" MaxHeight="110" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
                   <Button Content="Clear AI Notes" Click="ClearAiNotes_Click" HorizontalAlignment="Left" Margin="0,4,0,0"/>
@@ -150,12 +151,14 @@
               </GroupBox>
               <GroupBox Header="02 · YOUR NOTES" Margin="0,0,0,6">
                 <StackPanel Margin="6">
+                  <CheckBox x:Name="IncludeUserNotesCheck" Content="Include Your Notes in this chat" IsChecked="True" Click="ChatPanelToggle_Click"/>
                   <TextBox x:Name="UserNotesBox" MinHeight="55" MaxHeight="110" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
                   <Button Content="Save Your Notes" Click="SaveUserNotes_Click" HorizontalAlignment="Left" Margin="0,4,0,0"/>
                 </StackPanel>
               </GroupBox>
               <GroupBox Header="03 · HARDLINE INSTRUCTIONS" Margin="0,0,0,6">
                 <StackPanel Margin="6">
+                  <CheckBox x:Name="IncludeHardlineInstructionsCheck" Content="Include Hardline Instructions in this chat" IsChecked="True" Click="ChatPanelToggle_Click"/>
                   <TextBlock Text="Highest-priority user rules for this chat. Keep these concise and explicit." FontSize="10" Foreground="#526D7C" TextWrapping="Wrap"/>
                   <TextBox x:Name="HardlineInstructionsBox" MinHeight="55" MaxHeight="110" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
                   <Button Content="Save Hardline Instructions" Click="SaveHardlineInstructions_Click" HorizontalAlignment="Left" Margin="0,4,0,0"/>
@@ -163,13 +166,39 @@
               </GroupBox>
               <GroupBox Header="04 · REFERENCE FOLDERS &amp; FILES">
                 <StackPanel Margin="6">
-                  <TextBlock Text="Selected folders are reference locations; selected files are read locally and their text is included in the chat context." FontSize="10" Foreground="#526D7C" TextWrapping="Wrap"/>
+                  <TextBlock Text="Tick each source the AI should reference. Choose how often Au2M8 re-reads it. Everything stays local." FontSize="10" Foreground="#526D7C" TextWrapping="Wrap"/>
                   <WrapPanel Margin="0,5,0,5">
                     <Button Content="Add folder…" Click="AddChatFolder_Click"/>
                     <Button Content="Add files…" Click="AddChatFiles_Click"/>
+                    <Button Content="Refresh selected" Click="RefreshChatReference_Click"/>
                     <Button Content="Remove selected" Click="RemoveChatReference_Click"/>
                   </WrapPanel>
-                  <ListBox x:Name="ChatReferencesList" MinHeight="55" MaxHeight="110" DisplayMemberPath="DisplayName"/>
+                  <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="ChatReferencesList">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Border BorderBrush="#D7E6EF" BorderThickness="0,0,0,1" Padding="4">
+                            <StackPanel>
+                              <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IncludeInPrompt, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        ToolTip="{Binding Path}" Click="ChatReferenceToggle_Click"/>
+                              <DockPanel Margin="18,2,0,0">
+                                <TextBlock Text="Refresh:" VerticalAlignment="Center" FontSize="10" Foreground="#526D7C" Margin="0,0,6,0"/>
+                                <ComboBox SelectedValuePath="Content" SelectedValue="{Binding RefreshInterval, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          SelectionChanged="ChatReferenceInterval_SelectionChanged" MinWidth="125" FontSize="10">
+                                  <ComboBoxItem Content="Every message"/>
+                                  <ComboBoxItem Content="1 minute"/>
+                                  <ComboBoxItem Content="5 minutes"/>
+                                  <ComboBoxItem Content="15 minutes"/>
+                                  <ComboBoxItem Content="1 hour"/>
+                                  <ComboBoxItem Content="Manual only"/>
+                                </ComboBox>
+                              </DockPanel>
+                            </StackPanel>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
                 </StackPanel>
               </GroupBox>
               <TextBlock x:Name="ChatContextStatusText" Text="Context panels are stored locally for this Windows user." FontSize="10" Foreground="#526D7C" TextWrapping="Wrap" Margin="0,6,0,0"/>
