@@ -33,6 +33,8 @@
       <Button Content="Save recording" Click="Save_Click"/>
       <Button Content="Load recording" Click="Load_Click"/>
       <Button Content="Permission profiles" Click="PermissionProfiles_Click" Background="#E7F1FF"/>
+      <Button Content="Revoke AI actions" Click="RevokeAiActions_Click" Background="#FCE4E4"/>
+      <Button Content="Enable AI action gate" Click="EnableAiActions_Click" Background="#E5F3E9"/>
       <Button Content="Help / How to use" Click="Help_Click"/>
     </WrapPanel>
     <Grid Grid.Row="2">
