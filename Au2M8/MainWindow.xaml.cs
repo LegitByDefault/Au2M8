@@ -870,6 +870,7 @@ public partial class MainWindow : Window
     {
         var builder = new StringBuilder();
         builder.AppendLine("Use this conversation history as context. Answer the latest user message.");
+        builder.AppendLine(BuildChatContextPrompt());
         foreach (var message in _savedChatMemory.TakeLast(8))
         {
             var content = message.Content.Length > 1400 ? message.Content[^1400..] : message.Content;
