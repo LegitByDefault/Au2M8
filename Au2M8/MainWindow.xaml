@@ -16,6 +16,7 @@
         <StackPanel>
           <TextBlock Text="Au2M8" FontSize="30" FontWeight="Bold" Foreground="#102C40"/>
           <TextBlock Text="Local automation. Your recordings stay on this PC." FontSize="13" Foreground="#173B52"/>
+          <TextBlock Text="Developer: Ragnarok" FontSize="11" Foreground="#173B52" Margin="0,3,0,0"/>
         </StackPanel>
         <TextBlock DockPanel.Dock="Right" Text="OFFLINE MODE" VerticalAlignment="Center"
                    FontWeight="Bold" Foreground="#102C40" Margin="20,0,4,0"/>
