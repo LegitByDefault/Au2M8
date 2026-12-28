@@ -522,7 +522,29 @@ public partial class MainWindow : Window
 
     private void RecordingsList_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
-        if (RecordingsList.SelectedItem is RecordingItem item) UpdateCount(item);
+        if (RecordingsList.SelectedItem is RecordingItem item)
+        {
+            UpdateCount(item);
+            UpdateRecordingDetails(item);
+        }
+        else
+        {
+            RecordingDetailsText.Text = "Select a recording to see its details.";
+            UpdateCount();
+        }
+    }
+
+    private void UpdateRecordingDetails(RecordingItem item)
+    {
+        var events = item.Events ?? new List<MouseEventData>();
+        var keyboardCount = events.Count(e => e.Kind is "KeyDown" or "KeyUp");
+        var mouseCount = events.Count - keyboardCount;
+        var targetApps = item.TargetProcessNames is { Count: > 0 }
+            ? string.Join(", ", item.TargetProcessNames)
+            : "Not recorded (older/imported recording)";
+        RecordingDetailsText.Text =
+            $"Events: {events.Count:N0} total ({mouseCount:N0} mouse, {keyboardCount:N0} keyboard)\n" +
+            $"Captured apps: {targetApps}";
     }
 
     private void UpdateCount(RecordingItem? item = null)
