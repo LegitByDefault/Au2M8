@@ -874,9 +874,9 @@ public partial class MainWindow : Window
         builder.AppendLine("Use the numbered chat context panels and conversation history as context. Answer the latest user message.");
         builder.AppendLine("If you add a durable fact or preference to your own AI NOTES panel, append one exact marker [[AU2M8_AI_NOTE: concise note]] at the end. Do not use it for temporary details or routine replies.");
         builder.AppendLine(BuildChatContextPrompt());
-        foreach (var message in _savedChatMemory.TakeLast(8))
+        foreach (var message in _savedChatMemory.TakeLast(6))
         {
-            var content = message.Content.Length > 1400 ? message.Content[^1400..] : message.Content;
+            var content = message.Content.Length > 700 ? message.Content[^700..] : message.Content;
             builder.Append(message.Role == "user" ? "User: " : "Assistant: ");
             builder.AppendLine(content);
         }
