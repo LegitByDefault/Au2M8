@@ -67,7 +67,7 @@ public partial class MainWindow
     {
         var x = GetInt(root, "x", -1);
         var y = GetInt(root, "y", -1);
-        if (x < 0 || y < 0) throw new InvalidOperationException("mouse.move requires non-negative x and y coordinates.");
+        if (x < 0 || y < 0 || x >= SystemParameters.VirtualScreenWidth || y >= SystemParameters.VirtualScreenHeight) throw new InvalidOperationException("mouse.move coordinates must be inside the visible virtual desktop.");
         await AiActionExecutor.MoveMouseAsync(x, y, ApproveAiActionAsync, cancellationToken);
         return $"[Mouse moved to ({x}, {y}).]";
     }
@@ -76,7 +76,7 @@ public partial class MainWindow
     {
         var x = GetInt(root, "x", -1);
         var y = GetInt(root, "y", -1);
-        if (x < 0 || y < 0) throw new InvalidOperationException("mouse.click requires explicit non-negative x and y coordinates.");
+        if (x < 0 || y < 0 || x >= SystemParameters.VirtualScreenWidth || y >= SystemParameters.VirtualScreenHeight) throw new InvalidOperationException("mouse.click requires coordinates inside the visible virtual desktop.");
         var button = root.TryGetProperty("button", out var buttonElement) ? buttonElement.GetString() ?? "Left" : "Left";
         if (button is not ("Left" or "Right" or "Middle"))
             throw new InvalidOperationException("Mouse button must be Left, Right, or Middle.");
