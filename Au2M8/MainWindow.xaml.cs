@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows;
@@ -20,6 +21,12 @@ public partial class MainWindow : Window
     private bool _queueStopRequested;
     private CancellationTokenSource? _playbackCts;
     private CancellationTokenSource? _monitorCts;
+    private CancellationTokenSource? _chatCts;
+    private bool _chatRunning;
+    private readonly List<LocalChatMessage> _chatMessages = new();
+    private readonly List<LocalChatMessage> _savedChatMemory = new();
+    private static readonly string ChatMemoryFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Au2M8");
+    private static readonly string ChatMemoryPath = Path.Combine(ChatMemoryFolder, "ChatMemory.json");
     private HwndSource? _source;
     private bool _hotkeyAvailable;
     private nint _textDestinationWindow;
@@ -40,8 +47,16 @@ public partial class MainWindow : Window
         UpdateQueueCount();
         _recorder.EventAdded += Recorder_EventAdded;
         Loaded += OnLoaded;
-        Closed += (_, _) => { _monitorCts?.Cancel(); _playbackCts?.Cancel(); _recorder.Stop(); Native.UnregisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId); };
+        Closed += (_, _) =>
+        {
+            _monitorCts?.Cancel();
+            _playbackCts?.Cancel();
+            _chatCts?.Cancel();
+            _recorder.Stop();
+            Native.UnregisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId);
+        };
         LoadSavedRecordings();
+        LoadChatMemory();
     }
 
     private void Recorder_EventAdded(object? sender, EventArgs e)
