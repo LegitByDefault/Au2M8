@@ -75,7 +75,6 @@ public sealed class RegionSelectionWindow : Window
             if (e.Key == Key.Escape)
             {
                 DialogResult = false;
-                Close();
             }
         };
     }
@@ -123,7 +122,6 @@ public sealed class RegionSelectionWindow : Window
         }
 
         DialogResult = true;
-        Close();
         e.Handled = true;
     }
 
