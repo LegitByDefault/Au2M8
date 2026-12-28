@@ -38,7 +38,7 @@ The published app is self-contained. The build uses the .NET SDK and Windows des
 
 ## Current limitations
 
-This is an initial source foundation, not a finished installer. OCR/text recognition, automatic window targeting, repeat-until-condition workflow editing, and a visual drag-to-select region tool remain future work. The current screen monitor uses manually entered primary-display coordinates and samples pixels locally; it detects sampled visual stability, not text or semantic state. These features and the keyboard/mouse hooks still need Windows build and interactive testing. Mouse playback acts on the live desktop; only run a recording when the target application and screen are in the expected state.
+This is an initial source foundation, not a finished installer. OCR/text recognition, automatic window targeting, and repeat-until-condition workflow editing remain future work. Screen monitoring now supports dragging a rectangle over the primary display or entering pixel coordinates manually. It samples pixels locally and detects sampled visual stability, not text or semantic state. These features and the keyboard/mouse hooks still need Windows build and interactive testing. Mouse playback acts on the live desktop; only run a recording when the target application and screen are in the expected state.
 
 
 ## Automated Windows build
