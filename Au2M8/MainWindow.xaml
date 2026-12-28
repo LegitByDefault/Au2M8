@@ -121,7 +121,7 @@
                      Foreground="#5E7482" TextWrapping="Wrap" Margin="0,0,0,8"/>
           <Separator Margin="0,8,0,10"/>
           <TextBlock Text="LOCAL AI CHAT (ON THIS PC)" FontWeight="Bold" FontSize="12"/>
-          <TextBlock Text="Bundled Qwen3 model runs on the CPU through llama.cpp. Prompts and chat memory stay on this PC; no cloud or network connection is used." FontSize="10" Foreground="#5E7482" TextWrapping="Wrap" Margin="0,4,0,6"/>
+          <TextBlock Text="Bundled Qwen3 model runs on the CPU through llama.cpp. Prompts and chat memory stay on this PC; no cloud or network connection is used. Saved memory is plain text, so do not enter passwords." FontSize="10" Foreground="#5E7482" TextWrapping="Wrap" Margin="0,4,0,6"/>
           <TextBox x:Name="ChatHistoryBox" Height="150" MinHeight="90" IsReadOnly="True" AcceptsReturn="True"
                    TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                    Background="#F7FAFC" BorderBrush="#D7E6EF"/>
