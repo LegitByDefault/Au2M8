@@ -65,8 +65,6 @@
                 <Setter TargetName="SwitchSurface" Property="Background" Value="#F8E1E6"/>
                 <Setter TargetName="SwitchSurface" Property="BorderBrush" Value="#E8B9C3"/>
                 <Setter Property="Foreground" Value="#842B3A"/>
-                <Setter TargetName="SwitchSurface" Property="Effect.Color" Value="#E58A9B"/>
-                <Setter TargetName="SwitchSurface" Property="Effect.BlurRadius" Value="17"/>
                 <Setter TargetName="ParticleA" Property="Opacity" Value="0"/>
                 <Setter TargetName="ParticleB" Property="Opacity" Value="0"/>
                 <Setter TargetName="ParticleC" Property="Opacity" Value="0"/>
