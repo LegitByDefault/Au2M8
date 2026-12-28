@@ -59,7 +59,7 @@ jobs:
           Invoke-WebRequest -Uri 'https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf?download=true' -OutFile $model
           $modelHash = (Get-FileHash $model -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($modelHash -ne 'da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4') { throw 'Qwen3 model SHA256 verification failed.' }
-          $smokeOutput = & (Join-Path $runtime 'llama-cli.exe') -m $model -p 'Reply with one short greeting.' -n 8 -c 1024 -t 2 --jinja --single-turn --simple-io --no-display-prompt --no-show-timings --no-warmup 2>&1
+          $smokeOutput = & (Join-Path $runtime 'llama-cli.exe') -m $model --system-prompt 'You are Au2M8, a helpful private offline desktop assistant. Be accurate, concise, and practical.' -p 'User: Reply with one short greeting. /no_think' -n 8 -c 1024 -t 2 --temp 0.7 --top-k 20 --top-p 0.95 --jinja --single-turn --simple-io --no-display-prompt --no-show-timings --no-warmup 2>&1
           if ($LASTEXITCODE -ne 0) { throw ('Bundled local model smoke test failed: ' + ($smokeOutput -join ' ')) }
           Write-Host 'Bundled Qwen3 model inference smoke test passed.'
 
