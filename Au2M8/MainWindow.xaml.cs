@@ -1044,7 +1044,7 @@ public partial class MainWindow : Window
             "should reference, and choose a refresh schedule per source (every message, 1/5/15 minutes, 1 hour, or manual). " +
             "Refresh selected re-reads a manually selected source. Text is read locally with size limits.\n\n" +
             "11. AI desktop actions: choose a permission profile, then explicitly enable the AI action gate. " +
-            "The local model can request screen reading, mouse movement/clicks, and keyboard text only. Each request " +
+            "The local model can request screen reading, mouse movement/clicks, keyboard text, and a limited allowlist of navigation/editing key presses. Each request " +
             "is checked against the active profile. Revoke AI actions locks the gate immediately; it starts locked " +
             "after every app launch. Arbitrary scripts, shell commands, deletion, and file writes are not available " +
             "to the chat model.\n\n" +
