@@ -43,7 +43,9 @@ public partial class MainWindow
                 result = "[Action not executed: " + ex.Message + "]";
             }
 
-            answer = answer.Replace(match.Value, result, StringComparison.Ordinal);
+            var markerIndex = answer.IndexOf(match.Value, StringComparison.Ordinal);
+            if (markerIndex >= 0)
+                answer = answer.Remove(markerIndex, match.Value.Length).Insert(markerIndex, result);
         }
         return answer.Trim();
     }
@@ -83,6 +85,7 @@ public partial class MainWindow
     {
         var text = root.TryGetProperty("text", out var textElement) ? textElement.GetString() : null;
         if (text is null) throw new InvalidOperationException("keyboard.type requires a text value.");
+        if (text.Length > 10000) throw new InvalidOperationException("One AI keyboard action is limited to 10,000 characters.");
         await AiActionExecutor.TypeTextAsync(text, ApproveAiActionAsync, cancellationToken);
         return $"[Typed {text.Length} character(s) through the permission-gated keyboard.]";
     }
