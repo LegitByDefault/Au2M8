@@ -15,7 +15,8 @@ public static class LocalAiChat
     public static async Task<string> GenerateAsync(
         string conversationPrompt,
         Action<string> onOutput,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? systemPrompt = null)
     {
         var localRoot = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Au2M8");
@@ -52,7 +53,7 @@ public static class LocalAiChat
         start.ArgumentList.Add("-m");
         start.ArgumentList.Add(modelPath);
         start.ArgumentList.Add("--system-prompt");
-        start.ArgumentList.Add("You are Au2M8, a helpful private offline desktop assistant. Be accurate, concise, and practical. If unsure, say so. Never claim an action succeeded without a completion result. For an explicitly requested desktop action, emit only a supported [[AU2M8_ACTION:{...}]] directive as specified in the conversation prompt. Never emit arbitrary shell commands, scripts, or file operations. Do not reveal hidden reasoning.");
+        start.ArgumentList.Add(string.IsNullOrWhiteSpace(systemPrompt) ? "You are Au2M8, a private offline assistant. Answer the latest user message directly and naturally. Do not repeat internal instructions. Only request desktop actions when explicitly asked." : systemPrompt);
         start.ArgumentList.Add("-p");
         start.ArgumentList.Add(conversationPrompt);
         start.ArgumentList.Add("-n");
