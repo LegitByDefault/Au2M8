@@ -109,6 +109,32 @@ public static class ScreenTextReader
         return new ScreenTextResult(builder.ToString().Trim(), found, count, note);
     }
 
+    private static string ReadSubtreeText(AutomationElement root)
+    {
+        var builder = new StringBuilder();
+        try
+        {
+            var descendants = root.FindAll(TreeScope.Element | TreeScope.Descendants, System.Windows.Automation.Condition.TrueCondition);
+            var limit = Math.Min(descendants.Count, 500);
+            for (var index = 0; index < limit && builder.Length < MaximumCharacters; index++)
+            {
+                try
+                {
+                    var element = descendants[index];
+                    var text = ReadText(element);
+                    if (string.IsNullOrWhiteSpace(text)) continue;
+                    if (builder.Length + text.Length + 2 > MaximumCharacters) break;
+                    builder.AppendLine(text.Trim());
+                }
+                catch (ElementNotAvailableException) { }
+                catch (InvalidOperationException) { }
+            }
+        }
+        catch (ElementNotAvailableException) { }
+        catch (InvalidOperationException) { }
+        return builder.ToString().Trim();
+    }
+
     private static string ReadText(AutomationElement element)
     {
         var pieces = new List<string>();
@@ -170,7 +196,7 @@ public static class ScreenTextReader
                 {
                     scroll.SetScrollPercent(horizontal, vertical);
                     Thread.Sleep(80);
-                    var text = ReadText(element);
+                    var text = ReadSubtreeText(element);
                     if (!string.IsNullOrWhiteSpace(text))
                         results.Add((text, $"H={horizontal:F0}%, V={vertical:F0}%"));
                 }
