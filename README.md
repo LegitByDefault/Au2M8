@@ -23,7 +23,7 @@ Au2M8 is a Windows desktop automation app designed to run locally.
 - Playback queue with a user-selected repeat count (1–100 passes) and a stop control.
 - F12 emergency stop during playback.
 - Local screen-region monitoring using sampled pixels on the primary display, with optional wait-for-change followed by wait-until-stable behavior.
-- Optional trigger to play the selected recording or playback queue after the sampled region changes and then remains visually unchanged for the chosen duration.
+- Optional trigger to play the selected recording or playback queue after the sampled region changes and then remains visually unchanged for the chosen duration. The monitor samples 256 pixels every 500 ms; it can miss changes between sample points, and change-first mode waits indefinitely until a sampled change occurs (use Cancel wait to stop it).
 - Sky-blue Au2M8 identity.
 
 ## Build (Windows)
