@@ -1,0 +1,112 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Au2M8;
+
+public partial class PermissionProfilesWindow : Window
+{
+    private readonly ObservableCollection<PermissionProfile> _profiles = new();
+    private bool _loading;
+
+    public PermissionProfilesWindow()
+    {
+        InitializeComponent();
+        foreach (var profile in PermissionProfileStore.Load()) _profiles.Add(profile);
+        ProfilesList.ItemsSource = _profiles;
+        ProfilesList.SelectedIndex = 0;
+    }
+
+    private PermissionProfile? Selected => ProfilesList.SelectedItem as PermissionProfile;
+
+    private void ProfilesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (Selected is null) return;
+        _loading = true;
+        var p = Selected;
+        ProfileNameText.Text = p.Name + (p.IsBuiltIn ? " · Built-in" : " · Custom");
+        ProfileDescriptionText.Text = p.Description;
+        ScreenReadingCheck.IsChecked = p.ScreenReading;
+        MouseControlCheck.IsChecked = p.MouseControl;
+        KeyboardControlCheck.IsChecked = p.KeyboardControl;
+        ReadFilesCheck.IsChecked = p.ReadFiles;
+        CreateEditFilesCheck.IsChecked = p.CreateEditFiles;
+        MoveCopyFilesCheck.IsChecked = p.MoveCopyFiles;
+        DeleteFilesCheck.IsChecked = p.DeleteFiles;
+        AccessWholeDrivesCheck.IsChecked = p.AccessWholeDrives;
+        LaunchManageAppsCheck.IsChecked = p.LaunchManageApps;
+        RunScriptsCheck.IsChecked = p.RunScripts;
+        ChangeSystemSettingsCheck.IsChecked = p.ChangeSystemSettings;
+        NetworkAccessCheck.IsChecked = p.NetworkAccess;
+        RequireApprovalCheck.IsChecked = p.RequireApprovalForDestructiveActions;
+        AllowedFoldersBox.Text = p.AllowedFolders.Replace(";", Environment.NewLine);
+        _loading = false;
+        StatusText.Text = p.IsBuiltIn ? "Built-in profile. Duplicate it to create an editable custom profile." : "Custom profile selected.";
+    }
+
+    private void SaveProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selected is null) return;
+        var p = Selected;
+        p.ScreenReading = ScreenReadingCheck.IsChecked == true;
+        p.MouseControl = MouseControlCheck.IsChecked == true;
+        p.KeyboardControl = KeyboardControlCheck.IsChecked == true;
+        p.ReadFiles = ReadFilesCheck.IsChecked == true;
+        p.CreateEditFiles = CreateEditFilesCheck.IsChecked == true;
+        p.MoveCopyFiles = MoveCopyFilesCheck.IsChecked == true;
+        p.DeleteFiles = DeleteFilesCheck.IsChecked == true;
+        p.AccessWholeDrives = AccessWholeDrivesCheck.IsChecked == true;
+        p.LaunchManageApps = LaunchManageAppsCheck.IsChecked == true;
+        p.RunScripts = RunScriptsCheck.IsChecked == true;
+        p.ChangeSystemSettings = ChangeSystemSettingsCheck.IsChecked == true;
+        p.NetworkAccess = NetworkAccessCheck.IsChecked == true;
+        p.RequireApprovalForDestructiveActions = RequireApprovalCheck.IsChecked == true;
+        p.AllowedFolders = string.Join(";", AllowedFoldersBox.Text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        PermissionProfileStore.Save(_profiles);
+        StatusText.Text = $"Saved '{p.Name}' locally.";
+    }
+
+    private void CreateProfile_Click(object sender, RoutedEventArgs e)
+    {
+        var name = NewProfileNameBox.Text.Trim();
+        if (name.Length == 0) { StatusText.Text = "Enter a name for the custom profile."; return; }
+        if (_profiles.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
+        { StatusText.Text = "A profile with that name already exists."; return; }
+        var profile = (Selected ?? _profiles[0]).Copy(name);
+        profile.IsBuiltIn = false;
+        profile.Description = "Custom profile. Review every permission before saving.";
+        _profiles.Add(profile);
+        ProfilesList.SelectedItem = profile;
+        NewProfileNameBox.Clear();
+        PermissionProfileStore.Save(_profiles);
+        StatusText.Text = $"Created custom profile '{name}'.";
+    }
+
+    private void DuplicateProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selected is null) return;
+        var name = NewProfileNameBox.Text.Trim();
+        if (name.Length == 0) name = Selected.Name + " Copy";
+        if (_profiles.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
+        { StatusText.Text = "A profile with that name already exists."; return; }
+        var copy = Selected.Copy(name);
+        copy.IsBuiltIn = false;
+        _profiles.Add(copy);
+        ProfilesList.SelectedItem = copy;
+        NewProfileNameBox.Clear();
+        PermissionProfileStore.Save(_profiles);
+    }
+
+    private void DeleteProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selected is null || Selected.IsBuiltIn)
+        { StatusText.Text = "Built-in profiles cannot be deleted."; return; }
+        var p = Selected;
+        if (MessageBox.Show(this, $"Delete custom profile '{p.Name}'?", "Delete profile",
+            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        _profiles.Remove(p);
+        PermissionProfileStore.Save(_profiles);
+        ProfilesList.SelectedIndex = 0;
+        StatusText.Text = "Custom profile deleted.";
+    }
+}
