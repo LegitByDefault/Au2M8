@@ -151,12 +151,14 @@ public static class AiPermissionBroker
 
     private static bool IsPathAllowed(PermissionProfile profile, string? targetPath)
     {
-        if (profile.AccessWholeDrives) return true;
-        if (string.IsNullOrWhiteSpace(targetPath)) return false;
+        if (string.IsNullOrWhiteSpace(targetPath) || !Path.IsPathFullyQualified(targetPath)) return false;
+        if (targetPath.StartsWith(@"\\", StringComparison.Ordinal) || targetPath.StartsWith(@"\\?\", StringComparison.Ordinal)) return false;
 
         string target;
         try { target = Path.GetFullPath(targetPath); }
         catch { return false; }
+        if (ContainsReparsePoint(target)) return false;
+        if (profile.AccessWholeDrives) return true;
 
         foreach (var entry in (profile.AllowedFolders ?? "").Split(
             ';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -164,6 +166,7 @@ public static class AiPermissionBroker
             string root;
             try { root = Path.GetFullPath(entry); }
             catch { continue; }
+            if (!Path.IsPathFullyQualified(entry) || ContainsReparsePoint(root)) continue;
 
             var relative = Path.GetRelativePath(root, target);
             if (relative == "." ||
@@ -172,6 +175,27 @@ public static class AiPermissionBroker
                  !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) &&
                  !relative.StartsWith(".." + Path.AltDirectorySeparatorChar, StringComparison.Ordinal)))
                 return true;
+        }
+        return false;
+    }
+
+    private static bool ContainsReparsePoint(string path)
+    {
+        var current = path;
+        while (!string.IsNullOrEmpty(current))
+        {
+            try
+            {
+                if ((File.Exists(current) || Directory.Exists(current)) &&
+                    (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                    return true;
+            }
+            catch { return true; }
+
+            var parent = Path.GetDirectoryName(current);
+            if (string.IsNullOrEmpty(parent) || string.Equals(parent, current, StringComparison.OrdinalIgnoreCase))
+                break;
+            current = parent;
         }
         return false;
     }
