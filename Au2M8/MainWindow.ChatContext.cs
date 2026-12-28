@@ -282,6 +282,7 @@ public partial class MainWindow
 
     private string BuildChatContextPrompt()
     {
+        SaveChatContext(); // Include the latest edits and checkbox choices even if the user did not press Save.
         var builder = new StringBuilder();
         builder.AppendLine("NUMBERED CHAT REFERENCE PANELS (local user-controlled context):");
         builder.AppendLine("01 AI NOTES: assistant-owned persistent notes. You may add a concise durable note by emitting exactly one line in this format when genuinely useful: [[AU2M8_AI_NOTE: note text]]. Do not emit this marker for ordinary answers. The app removes the marker from the visible answer and saves its contents to AI NOTES.");
