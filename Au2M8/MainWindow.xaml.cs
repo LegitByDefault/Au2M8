@@ -121,6 +121,9 @@ public partial class MainWindow : Window
     private void AiMasterSwitch_Changed(object sender, RoutedEventArgs e)
     {
         _aiEnabled = AiMasterSwitch.IsChecked == true;
+        // XAML may raise Checked while InitializeComponent is still constructing the window.
+        // Only touch sibling controls after the window has loaded.
+        if (!IsLoaded) return;
         AiMasterSwitch.Content = _aiEnabled ? "AI SYSTEM: ON" : "AI SYSTEM: OFF";
         if (!_aiEnabled)
         {
