@@ -13,8 +13,8 @@ public partial class MainWindow
     {
         var matches = AiActionDirectiveRegex.Matches(answer);
         if (matches.Count == 0) return answer;
-        if (matches.Count > 4)
-            return AiActionDirectiveRegex.Replace(answer, "[Action blocked: too many action requests in one response.]");
+        if (matches.Count > 2)
+            return AiActionDirectiveRegex.Replace(answer, "[Action blocked: too many action requests in one response (maximum two).]");
 
         foreach (Match match in matches)
         {
