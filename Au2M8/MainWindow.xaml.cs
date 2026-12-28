@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _monitorCts;
     private HwndSource? _source;
     private bool _hotkeyAvailable;
+    private long _lastCountUpdateTick;
     private const int HotkeyId = 0xA282;
     private const int WmHotkey = 0x0312;
     private static readonly string SaveFolder = Path.Combine(
@@ -32,10 +33,25 @@ public partial class MainWindow : Window
         RecordingsList.ItemsSource = _recordings;
         QueueList.ItemsSource = _queue;
         UpdateQueueCount();
-        _recorder.EventAdded += (_, _) => Dispatcher.BeginInvoke(new Action(() => UpdateCount()));
+        _recorder.EventAdded += Recorder_EventAdded;
         Loaded += OnLoaded;
         Closed += (_, _) => { _monitorCts?.Cancel(); _playbackCts?.Cancel(); _recorder.Stop(); Native.UnregisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId); };
         LoadSavedRecordings();
+    }
+
+    private void Recorder_EventAdded(object? sender, EventArgs e)
+    {
+        // Keep every recorded event, but avoid flooding the UI dispatcher.
+        var now = Environment.TickCount64;
+        while (true)
+        {
+            var previous = Interlocked.Read(ref _lastCountUpdateTick);
+            if (now - previous < 250) return;
+            if (Interlocked.CompareExchange(ref _lastCountUpdateTick, now, previous) == previous)
+                break;
+        }
+
+        Dispatcher.BeginInvoke(new Action(UpdateCount));
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
