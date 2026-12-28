@@ -52,6 +52,7 @@ public partial class MainWindow : Window
             _monitorCts?.Cancel();
             _playbackCts?.Cancel();
             _chatCts?.Cancel();
+            _chatReferenceTimer?.Stop();
             _recorder.Stop();
             Native.UnregisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId);
         };
