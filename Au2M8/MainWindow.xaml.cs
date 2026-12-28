@@ -281,7 +281,7 @@ public partial class MainWindow : Window
         if (SafeModeCheck.IsChecked == true)
         {
             var answer = MessageBox.Show(this,
-                $"This will control your live mouse and keyboard for '{item.Name}'. Make sure the intended app is active and save any work first. {(_hotkeyAvailable ? "F12 stops playback." : "WARNING: F12 emergency stop is unavailable; use the app Stop control.")} Continue?",
+                $"This will control your live mouse and keyboard for '{item.Name}'. Make sure the intended app is active and save any work first. {(_hotkeyAvailable ? "F12 stops playback." : "WARNING: F12 playback stop is unavailable; use Stop playback or Ctrl+Alt+Esc if registered.")} Continue?",
                 "Confirm automation playback", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (answer != MessageBoxResult.Yes)
             {
@@ -293,7 +293,7 @@ public partial class MainWindow : Window
         _playbackCts = new CancellationTokenSource();
         PlayButton.IsEnabled = false;
         PlaybackStopButton.IsEnabled = true;
-        StatusText.Text = "Starting in 3 seconds — switch to the target app now. Press F12 or Stop playback to cancel.";
+        StatusText.Text = "Starting in 3 seconds — switch to the target app now. Press F12 or Ctrl+Alt+Esc to stop.";
         try
         {
             // Give the user time to return focus to the target app after starting playback in Au2M8.
@@ -322,7 +322,7 @@ public partial class MainWindow : Window
 
             StatusText.Text = _hotkeyAvailable
                 ? $"Playing '{item.Name}'. F12 stops immediately."
-                : $"Playing '{item.Name}'. WARNING: F12 emergency stop unavailable; use Stop.";
+                : $"Playing '{item.Name}'. WARNING: F12 playback stop unavailable; use Stop playback or Ctrl+Alt+Esc if registered.";
             await MouseRecorder.PlayAsync(item.Events, () => _playing, _playbackCts.Token);
             var completed = _playing && !_playbackCts.IsCancellationRequested;
             StatusText.Text = completed ? "Playback finished." : "Playback was stopped.";
