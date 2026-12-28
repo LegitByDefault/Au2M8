@@ -57,7 +57,7 @@ public static class LocalAiChat
         start.ArgumentList.Add("-p");
         start.ArgumentList.Add(conversationPrompt);
         start.ArgumentList.Add("-n");
-        start.ArgumentList.Add("384");
+        start.ArgumentList.Add("192");
         start.ArgumentList.Add("-c");
         start.ArgumentList.Add("4096");
         start.ArgumentList.Add("-t");
