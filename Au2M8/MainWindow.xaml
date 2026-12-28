@@ -119,6 +119,22 @@
           </WrapPanel>
           <TextBlock Text="Queue playback uses a snapshot; edits here apply to the next run." FontSize="11"
                      Foreground="#5E7482" TextWrapping="Wrap" Margin="0,0,0,8"/>
+          <Separator Margin="0,8,0,10"/>
+          <TextBlock Text="LOCAL AI CHAT (ON THIS PC)" FontWeight="Bold" FontSize="12"/>
+          <TextBlock Text="Bundled Qwen3 model runs on the CPU through llama.cpp. Prompts and chat memory stay on this PC; no cloud or network connection is used." FontSize="10" Foreground="#5E7482" TextWrapping="Wrap" Margin="0,4,0,6"/>
+          <TextBox x:Name="ChatHistoryBox" Height="150" MinHeight="90" IsReadOnly="True" AcceptsReturn="True"
+                   TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                   Background="#F7FAFC" BorderBrush="#D7E6EF"/>
+          <TextBox x:Name="ChatInputBox" Height="64" MinHeight="48" AcceptsReturn="True" TextWrapping="Wrap"
+                   VerticalScrollBarVisibility="Auto" Margin="0,6,0,4" ToolTip="Type a message for the local AI assistant."/>
+          <WrapPanel Margin="0,2,0,4">
+            <Button x:Name="SendChatButton" Content="Send" Click="SendChat_Click" Background="#DCEEFF"/>
+            <Button x:Name="StopChatButton" Content="Stop" Click="StopChat_Click" IsEnabled="False"/>
+            <Button Content="Clear chat" Click="ClearChat_Click"/>
+            <Button Content="Delete memory" Click="DeleteChatMemory_Click"/>
+          </WrapPanel>
+          <TextBlock x:Name="ChatMemoryStatusText" Text="Local AI model not yet initialized." FontSize="10"
+                     Foreground="#5E7482" TextWrapping="Wrap" Margin="0,0,0,8"/>
           <Separator Margin="0,6,0,12"/>
           <TextBlock Text="CURRENT BUILD" FontWeight="Bold" FontSize="12"/>
           <TextBlock Text="Mouse + optional keyboard recording and playback" TextWrapping="Wrap" Margin="0,4,0,0"/>
