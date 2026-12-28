@@ -171,7 +171,7 @@ public sealed class MouseRecorder
             foreach (var key in heldKeys.Values) SendKey(key, true);
             foreach (var button in heldMouse)
             {
-                var up = button switch
+                uint up = button switch
                 {
                     "Left" => Native.MouseEventFLeftUp,
                     "Right" => Native.MouseEventFRightUp,
