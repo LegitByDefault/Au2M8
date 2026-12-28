@@ -39,16 +39,21 @@
                 <Trigger.EnterActions>
                   <BeginStoryboard x:Name="AiGlowStoryboard">
                     <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                      <ColorAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Color"
+                      <ColorAnimation Storyboard.TargetName="SwitchSurface" Storyboard.TargetProperty="(Border.Effect).(DropShadowEffect.Color)"
                                       From="#D98AA2" To="#83D5A4" Duration="0:0:2.8"/>
-                      <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="BlurRadius"
+                      <DoubleAnimation Storyboard.TargetName="SwitchSurface" Storyboard.TargetProperty="(Border.Effect).(DropShadowEffect.BlurRadius)"
                                        From="13" To="29" Duration="0:0:2.1"/>
                       <DoubleAnimation Storyboard.TargetName="ParticleA" Storyboard.TargetProperty="Opacity"
                                        From="0.05" To="0.85" Duration="0:0:1.3"/>
                       <DoubleAnimation Storyboard.TargetName="ParticleB" Storyboard.TargetProperty="Opacity"
                                        From="0.1" To="0.75" Duration="0:0:1.8"/>
-                      <DoubleAnimation Storyboard.TargetName="ParticleC" Storyboard.TargetProperty="Opacity"
-                                       From="0.05" To="0.65" Duration="0:0:0.9"/>
+                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ParticleC" Storyboard.TargetProperty="Opacity">
+                        <DiscreteDoubleKeyFrame Value="0.12" KeyTime="0:0:0.15"/>
+                        <DiscreteDoubleKeyFrame Value="0.92" KeyTime="0:0:0.32"/>
+                        <DiscreteDoubleKeyFrame Value="0.08" KeyTime="0:0:0.48"/>
+                        <DiscreteDoubleKeyFrame Value="0.72" KeyTime="0:0:0.83"/>
+                        <DiscreteDoubleKeyFrame Value="0.18" KeyTime="0:0:1.05"/>
+                      </DoubleAnimationUsingKeyFrames>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.EnterActions>
@@ -60,8 +65,8 @@
                 <Setter TargetName="SwitchSurface" Property="Background" Value="#F8E1E6"/>
                 <Setter TargetName="SwitchSurface" Property="BorderBrush" Value="#E8B9C3"/>
                 <Setter Property="Foreground" Value="#842B3A"/>
-                <Setter TargetName="Glow" Property="Color" Value="#E58A9B"/>
-                <Setter TargetName="Glow" Property="BlurRadius" Value="17"/>
+                <Setter TargetName="SwitchSurface" Property="Effect.Color" Value="#E58A9B"/>
+                <Setter TargetName="SwitchSurface" Property="Effect.BlurRadius" Value="17"/>
                 <Setter TargetName="ParticleA" Property="Opacity" Value="0"/>
                 <Setter TargetName="ParticleB" Property="Opacity" Value="0"/>
                 <Setter TargetName="ParticleC" Property="Opacity" Value="0"/>
