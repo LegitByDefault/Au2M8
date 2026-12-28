@@ -1095,7 +1095,31 @@ public partial class MainWindow : Window
             "Scroll inspection is best-effort and " +
             "cannot guarantee every hidden item is exposed. Destination transfer requires the intended input field " +
             "to remain focused. Target protection checks process names, not exact controls or window titles.";
-        MessageBox.Show(this, help, "Au2M8 Help", MessageBoxButton.OK, MessageBoxImage.Information);
+        var helpWindow = new Window
+        {
+            Title = "Au2M8 Help and First-Time Setup",
+            Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Width = 820,
+            Height = 700,
+            MinWidth = 600,
+            MinHeight = 420,
+            Background = System.Windows.Media.Brushes.White,
+            Content = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Content = new TextBlock
+                {
+                    Text = help,
+                    TextWrapping = TextWrapping.Wrap,
+                    FontSize = 13,
+                    Margin = new Thickness(22),
+                    Foreground = System.Windows.Media.Brushes.DarkSlateGray
+                }
+            }
+        };
+        helpWindow.ShowDialog();
     }
 
     private static string? GetForegroundProcessName()
