@@ -223,18 +223,18 @@ public partial class MainWindow
         _ => TimeSpan.Zero
     };
 
-    private void RefreshDueChatReferenceContent(bool force = false)
+    private void RefreshDueChatReferenceContent(bool force = false, bool forMessage = false)
     {
         foreach (var reference in _chatContext.References.Where(r => r.IncludeInPrompt))
         {
             if (string.Equals(reference.RefreshInterval, "Every message", StringComparison.OrdinalIgnoreCase))
             {
-                if (force) RefreshOneChatReference(reference);
+                if (force || forMessage) RefreshOneChatReference(reference);
                 continue;
             }
             var interval = GetRefreshInterval(reference.RefreshInterval);
             if (interval is null) continue;
-            if (reference.LastCheckedUtc == DateTime.MinValue || DateTime.UtcNow - reference.LastCheckedUtc >= interval.Value)
+            if (force || reference.LastCheckedUtc == DateTime.MinValue || DateTime.UtcNow - reference.LastCheckedUtc >= interval.Value)
                 RefreshOneChatReference(reference);
         }
     }
@@ -421,7 +421,7 @@ public partial class MainWindow
         if (_chatContext.IncludeUserNotes) { builder.AppendLine("YOUR NOTES:"); builder.AppendLine(_chatContext.UserNotes); }
         if (_chatContext.IncludeHardlineInstructions) { builder.AppendLine("HARDLINE INSTRUCTIONS:"); builder.AppendLine(_chatContext.HardlineInstructions); }
 
-        RefreshDueChatReferenceContent(force: true);
+        RefreshDueChatReferenceContent(forMessage: true);
         var remainingChars = 5000;
         foreach (var reference in _chatContext.References.Where(r => r.IncludeInPrompt))
         {
