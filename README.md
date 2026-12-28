@@ -8,7 +8,7 @@ Au2M8 is a Windows desktop automation app designed to run locally.
 - No network APIs or outbound HTTP calls are included in the application source.
 - Recordings are JSON files stored under `Documents\\Au2M8\\Recordings`.
 - The project has no third-party NuGet package references.
-- Future OCR/visual monitoring must use local Windows APIs or local image processing. Cloud AI is out of scope unless the user explicitly changes this requirement.
+- Screen OCR uses the built-in Windows OCR engine in the signed MSIX package; it does not download language packs or send screen contents anywhere. Cloud AI is out of scope unless the user explicitly changes this requirement.
 
 ## Current foundation
 
@@ -32,7 +32,7 @@ Au2M8 is a Windows desktop automation app designed to run locally.
 - Optional trigger to play the selected recording or playback queue after the sampled region changes and then remains visually unchanged for the chosen duration. The monitor samples 256 pixels every 500 ms; it can miss changes between sample points, and change-first mode waits indefinitely until a sampled change occurs (use Cancel wait to stop it).
 - Sky-blue Au2M8 identity.
 
-## Build (Windows)
+## Build and distribution (Windows)
 
 Install the .NET 8 SDK, then from this folder:
 
@@ -41,11 +41,11 @@ dotnet build .\\Au2M8\\Au2M8.csproj -c Release
 dotnet publish .\\Au2M8\\Au2M8.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-The published app is self-contained. The build uses the .NET SDK and Windows desktop targeting packs; end-user execution does not require a separate .NET installation.
+The published app is self-contained. The build uses the .NET SDK and Windows desktop targeting packs; end-user execution does not require a separate .NET installation. GitHub Actions creates a release bundle containing a portable ZIP and a signed MSIX installer. The MSIX gives the WPF desktop app package identity for Windows OCR. The build uses a temporary self-signed certificate; the installer script trusts that certificate for the current Windows user before installing. This is a development signing certificate, not a verified commercial publisher identity.
 
 ## Current limitations
 
-This is an evolving source foundation, not a finished installer. Pixel-based screen monitoring is separate from text reading: it detects sampled visual changes and stability, not meaning. UI Automation can only read content that an application exposes through Windows accessibility providers; some editors, canvases, remote desktops, custom-rendered controls, and graphics-only content may expose little or no text. The current reader inspects accessible scrollable controls at a set of horizontal/vertical positions, reads exposed descendant text at each viewport, and restores the prior scroll position, but this is not a guarantee that every off-screen item in every application was exposed. A local OCR fallback for inaccessible visual text is not yet implemented. Automatic text transfer is enabled by default after a monitored region becomes stable; Request Approval can be enabled to preview and approve each transfer. Transfer sends Unicode keyboard input to the selected destination window and requires the intended input field to retain focus. It does not use the clipboard. These features and the keyboard/mouse hooks still need interactive testing on a user's desktop. Mouse playback acts on the live desktop. After starting playback, use the three-second countdown to switch to the intended target app. New recordings are blocked if the foreground process does not match a process captured during recording; this process-name check is a guardrail, not exact window or control targeting.
+This is an evolving source foundation, not a finished installer. Pixel-based screen monitoring is separate from text reading: it detects sampled visual changes and stability, not meaning. UI Automation can only read content that an application exposes through Windows accessibility providers; some editors, canvases, remote desktops, custom-rendered controls, and graphics-only content may expose little or no text. The current reader inspects accessible scrollable controls at a set of horizontal/vertical positions, reads exposed descendant text at each viewport, and restores the prior scroll position, but this is not a guarantee that every off-screen item in every application was exposed. The portable ZIP does not have package identity and may not be able to use Windows.Media.Ocr; install the MSIX build for that feature. Windows OCR uses languages already installed on the PC. It does not download language packs. Automatic text transfer is enabled by default after a monitored region becomes stable; Request Approval can be enabled to preview and approve each transfer. Transfer sends Unicode keyboard input to the selected destination window and requires the intended input field to retain focus. It does not use the clipboard. These features and the keyboard/mouse hooks still need interactive testing on a user's desktop. Mouse playback acts on the live desktop. After starting playback, use the three-second countdown to switch to the intended target app. New recordings are blocked if the foreground process does not match a process captured during recording; this process-name check is a guardrail, not exact window or control targeting.
 
 
 ## Automated Windows build
