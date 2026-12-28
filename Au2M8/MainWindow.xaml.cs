@@ -827,6 +827,167 @@ public partial class MainWindow : Window
         CountText.Text = $"{item?.Events.Count ?? 0} events";
     }
 
+    private void LoadChatMemory()
+    {
+        try
+        {
+            Directory.CreateDirectory(ChatMemoryFolder);
+            if (File.Exists(ChatMemoryPath))
+            {
+                var loaded = JsonSerializer.Deserialize<List<LocalChatMessage>>(File.ReadAllText(ChatMemoryPath));
+                if (loaded is not null)
+                    _savedChatMemory.AddRange(loaded.Where(item =>
+                        (item.Role == "user" || item.Role == "assistant") &&
+                        !string.IsNullOrWhiteSpace(item.Content)).TakeLast(30));
+            }
+            ChatMemoryStatusText.Text = _savedChatMemory.Count == 0
+                ? "Local AI is ready when the bundled model is present. Memory stays in this Windows user profile."
+                : "Saved local memory loaded: " + _savedChatMemory.Count + " message(s). Clear chat hides the current session; Delete memory erases this saved context.";
+        }
+        catch (Exception ex)
+        {
+            ChatMemoryStatusText.Text = "Could not load local chat memory: " + ex.Message;
+        }
+    }
+
+    private void SaveChatMemory()
+    {
+        try
+        {
+            Directory.CreateDirectory(ChatMemoryFolder);
+            if (_savedChatMemory.Count > 30)
+                _savedChatMemory.RemoveRange(0, _savedChatMemory.Count - 30);
+            File.WriteAllText(ChatMemoryPath, JsonSerializer.Serialize(_savedChatMemory));
+            ChatMemoryStatusText.Text = "Saved locally: " + _savedChatMemory.Count + " message(s). No cloud memory is used.";
+        }
+        catch (Exception ex)
+        {
+            ChatMemoryStatusText.Text = "Could not save local chat memory: " + ex.Message;
+        }
+    }
+
+    private string BuildLocalChatPrompt()
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("Use this conversation history as context. Answer the latest user message.");
+        foreach (var message in _savedChatMemory.TakeLast(8))
+        {
+            var content = message.Content.Length > 1400 ? message.Content[^1400..] : message.Content;
+            builder.Append(message.Role == "user" ? "User: " : "Assistant: ");
+            builder.AppendLine(content);
+        }
+        builder.AppendLine("/no_think");
+        return builder.ToString();
+    }
+
+    private async void SendChat_Click(object sender, RoutedEventArgs e)
+    {
+        var message = ChatInputBox.Text.Trim();
+        if (message.Length == 0 || _chatRunning) return;
+
+        _chatRunning = true;
+        _chatCts = new CancellationTokenSource();
+        SendChatButton.IsEnabled = false;
+        StopChatButton.IsEnabled = true;
+        ChatInputBox.Clear();
+
+        _chatMessages.Add(new LocalChatMessage("user", message));
+        _savedChatMemory.Add(new LocalChatMessage("user", message));
+        ChatHistoryBox.AppendText("You: " + message + Environment.NewLine + "Au2M8: ");
+        ChatHistoryBox.ScrollToEnd();
+        SaveChatMemory();
+        ChatMemoryStatusText.Text = "Generating locally on the CPU… Press Stop to cancel.";
+
+        var response = new StringBuilder();
+        try
+        {
+            var answer = await LocalAiChat.GenerateAsync(
+                BuildLocalChatPrompt(),
+                chunk => Dispatcher.Invoke(new Action(() =>
+                {
+                    response.Append(chunk);
+                    ChatHistoryBox.AppendText(chunk);
+                    ChatHistoryBox.ScrollToEnd();
+                })),
+                _chatCts.Token);
+
+            _chatMessages.Add(new LocalChatMessage("assistant", answer));
+            _savedChatMemory.Add(new LocalChatMessage("assistant", answer));
+            SaveChatMemory();
+            ChatHistoryBox.AppendText(Environment.NewLine + Environment.NewLine);
+            ChatHistoryBox.ScrollToEnd();
+        }
+        catch (OperationCanceledException)
+        {
+            var partial = response.ToString().Trim();
+            if (partial.Length > 0)
+            {
+                _chatMessages.Add(new LocalChatMessage("assistant", partial + " [stopped]"));
+                _savedChatMemory.Add(new LocalChatMessage("assistant", partial + " [stopped]"));
+                SaveChatMemory();
+            }
+            ChatHistoryBox.AppendText(Environment.NewLine + "[Generation stopped]" + Environment.NewLine + Environment.NewLine);
+            ChatMemoryStatusText.Text = "Local generation stopped.";
+        }
+        catch (Exception ex)
+        {
+            ChatHistoryBox.AppendText(Environment.NewLine + "[Local AI error: " + ex.Message + "]" + Environment.NewLine + Environment.NewLine);
+            ChatMemoryStatusText.Text = "Local AI error: " + ex.Message;
+        }
+        finally
+        {
+            _chatRunning = false;
+            _chatCts?.Dispose();
+            _chatCts = null;
+            SendChatButton.IsEnabled = true;
+            StopChatButton.IsEnabled = false;
+            ChatHistoryBox.ScrollToEnd();
+        }
+    }
+
+    private void StopChat_Click(object sender, RoutedEventArgs e)
+    {
+        _chatCts?.Cancel();
+    }
+
+    private void ClearChat_Click(object sender, RoutedEventArgs e)
+    {
+        if (_chatRunning)
+        {
+            StatusText.Text = "Stop the local AI response before clearing the chat window.";
+            return;
+        }
+        _chatMessages.Clear();
+        ChatHistoryBox.Clear();
+        ChatMemoryStatusText.Text = "Current chat cleared. Saved memory remains (" + _savedChatMemory.Count + " message(s)); use Delete memory to erase it.";
+    }
+
+    private void DeleteChatMemory_Click(object sender, RoutedEventArgs e)
+    {
+        if (_chatRunning)
+        {
+            StatusText.Text = "Stop the local AI response before deleting memory.";
+            return;
+        }
+        if (MessageBox.Show(this,
+            "Permanently delete Au2M8's saved local chat memory and clear the current chat? This cannot be undone.",
+            "Delete local AI memory", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
+
+        _chatMessages.Clear();
+        _savedChatMemory.Clear();
+        ChatHistoryBox.Clear();
+        try
+        {
+            if (File.Exists(ChatMemoryPath)) File.Delete(ChatMemoryPath);
+            ChatMemoryStatusText.Text = "Saved local AI memory deleted.";
+        }
+        catch (Exception ex)
+        {
+            ChatMemoryStatusText.Text = "Could not delete local AI memory: " + ex.Message;
+        }
+    }
+
     private void Help_Click(object sender, RoutedEventArgs e)
     {
         const string help =
