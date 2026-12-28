@@ -48,6 +48,7 @@
         </DockPanel>
       </Border>
       <Border Grid.Column="2" Background="White" BorderBrush="#D7E6EF" BorderThickness="1" CornerRadius="12" Padding="16">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
           <TextBlock Text="SMART ACTIONS" FontWeight="Bold" FontSize="13" Margin="0,0,0,12"/>
           <TextBlock Text="Wait for a chosen screen region to stop changing. All sampling stays local." TextWrapping="Wrap" Margin="0,0,0,12"/>
@@ -75,10 +76,25 @@
           </WrapPanel>
           <TextBlock Text="Drag on the screen to choose an area, or enter coordinates manually. This detects visual stability, not text or meaning." Foreground="#5E7482" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,8"/>
           <Separator Margin="0,6,0,12"/>
+          <Separator Margin="0,8,0,10"/>
+          <DockPanel Margin="0,0,0,8">
+            <TextBlock Text="PLAYBACK QUEUE" FontWeight="Bold" FontSize="12" VerticalAlignment="Center"/>
+            <TextBlock x:Name="QueueCountText" DockPanel.Dock="Right" Text="0 items" Foreground="#526D7C" FontSize="11" VerticalAlignment="Center"/>
+          </DockPanel>
+          <ListBox x:Name="QueueList" Height="104" MinHeight="72" BorderBrush="#D7E6EF"
+                   DisplayMemberPath="Name" SelectionMode="Single"/>
+          <WrapPanel Margin="0,6,0,8">
+            <Button Content="Remove selected" Click="QueueRemove_Click"/>
+            <Button Content="Clear queue" Click="QueueClear_Click"/>
+          </WrapPanel>
+          <TextBlock Text="Queue playback uses a snapshot; edits here apply to the next run." FontSize="11"
+                     Foreground="#5E7482" TextWrapping="Wrap" Margin="0,0,0,8"/>
+          <Separator Margin="0,6,0,12"/>
           <TextBlock Text="CURRENT BUILD" FontWeight="Bold" FontSize="12"/>
           <TextBlock Text="Mouse + optional keyboard recording and playback" TextWrapping="Wrap" Margin="0,4,0,0"/>
           <TextBlock Text="F12 = emergency stop during playback" Foreground="#426579" Margin="0,8,0,0"/>
         </StackPanel>
+        </ScrollViewer>
       </Border>
     </Grid>
     <Border Grid.Row="3" Background="#E8F3F9" CornerRadius="10" Padding="12" Margin="0,14,0,0">
