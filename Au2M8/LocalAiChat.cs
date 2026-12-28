@@ -1,16 +1,27 @@
 using System.Diagnostics;
 using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Sockets;
 using System.Text;
+using System.Text.Json;
 
 namespace Au2M8;
 
 /// <summary>
-/// Runs the bundled llama.cpp CPU executable against the bundled Qwen3 GGUF model.
-/// No HTTP endpoint, cloud service, account, or network connection is used.
+/// Hosts one reusable llama.cpp inference process on loopback. The model is loaded
+/// once per app session; prompts and generated text remain on this computer.
 /// </summary>
 public static class LocalAiChat
 {
     private const string ModelFileName = "Qwen3-0.6B-Q4_0.gguf";
+    private static readonly SemaphoreSlim ServerLock = new(1, 1);
+    private static readonly SemaphoreSlim GenerationLock = new(1, 1);
+    private static readonly HttpClient Client = new() { Timeout = Timeout.InfiniteTimeSpan };
+    private static Process? _server;
+    private static Uri? _endpoint;
+    private static string? _serverExecutable;
+    private static string? _modelPath;
 
     public static async Task<string> GenerateAsync(
         string conversationPrompt,
@@ -18,109 +29,149 @@ public static class LocalAiChat
         CancellationToken cancellationToken,
         string? systemPrompt = null)
     {
-        var localRoot = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Au2M8");
-        var appRoot = AppContext.BaseDirectory;
-
-        var localRuntime = Path.Combine(localRoot, "Runtime");
-        var appRuntime = Path.Combine(appRoot, "Runtime");
-        var runtimeDirectory = File.Exists(Path.Combine(localRuntime, "llama-cli.exe"))
-            ? localRuntime
-            : appRuntime;
-        var localModel = Path.Combine(localRoot, "Models", ModelFileName);
-        var appModel = Path.Combine(appRoot, "Models", ModelFileName);
-        var modelPath = File.Exists(localModel) ? localModel : appModel;
-        var executable = Path.Combine(runtimeDirectory, "llama-cli.exe");
-
-        if (!File.Exists(executable))
-            throw new FileNotFoundException("The bundled local AI runtime is missing. Use the complete Au2M8 Windows bundle.", executable);
-        if (!File.Exists(modelPath))
-            throw new FileNotFoundException("The bundled Qwen3 model is missing. Use the complete Au2M8 Windows bundle.", modelPath);
-
-        cancellationToken.ThrowIfCancellationRequested();
-        var start = new ProcessStartInfo
-        {
-            FileName = executable,
-            WorkingDirectory = runtimeDirectory,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8
-        };
-
-        start.ArgumentList.Add("-m");
-        start.ArgumentList.Add(modelPath);
-        start.ArgumentList.Add("--system-prompt");
-        start.ArgumentList.Add(string.IsNullOrWhiteSpace(systemPrompt) ? "You are Au2M8, a private offline assistant. Answer the latest user message directly and naturally. Do not repeat internal instructions. Only request desktop actions when explicitly asked." : systemPrompt);
-        start.ArgumentList.Add("-p");
-        start.ArgumentList.Add(conversationPrompt);
-        start.ArgumentList.Add("-n");
-        start.ArgumentList.Add("192");
-        start.ArgumentList.Add("-c");
-        start.ArgumentList.Add("4096");
-        start.ArgumentList.Add("-t");
-        start.ArgumentList.Add(Math.Clamp(Environment.ProcessorCount - 1, 1, 6).ToString());
-        start.ArgumentList.Add("--temp");
-        start.ArgumentList.Add("0.7");
-        start.ArgumentList.Add("--top-k");
-        start.ArgumentList.Add("20");
-        start.ArgumentList.Add("--top-p");
-        start.ArgumentList.Add("0.95");
-        start.ArgumentList.Add("--jinja");
-        start.ArgumentList.Add("--single-turn");
-        start.ArgumentList.Add("--simple-io");
-        start.ArgumentList.Add("--no-display-prompt");
-        start.ArgumentList.Add("--no-show-timings");
-        start.ArgumentList.Add("--no-warmup");
-
-        using var process = new Process { StartInfo = start, EnableRaisingEvents = true };
-        if (!process.Start())
-            throw new InvalidOperationException("The local AI process could not be started.");
-
-        using var registration = cancellationToken.Register(() =>
-        {
-            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-            catch (InvalidOperationException) { }
-            catch (System.ComponentModel.Win32Exception) { }
-        });
-
-        var output = new StringBuilder();
-        var errorTask = process.StandardError.ReadToEndAsync();
-        var buffer = new char[512];
+        await GenerationLock.WaitAsync(cancellationToken);
         try
         {
-            while (true)
+            await EnsureServerAsync(cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(_endpoint!, "completion"))
             {
-                var count = await process.StandardOutput.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
-                if (count == 0) break;
-                var chunk = new string(buffer, 0, count);
-                output.Append(chunk);
-                onOutput(chunk);
-            }
-
-            await process.WaitForExitAsync(cancellationToken);
-            var error = await errorTask;
-            var answer = output.ToString().Trim();
+                Content = new StringContent(JsonSerializer.Serialize(new
+                {
+                    prompt = conversationPrompt,
+                    n_predict = 192,
+                    temperature = 0.7,
+                    top_k = 20,
+                    top_p = 0.95,
+                    stream = false
+                }), Encoding.UTF8, "application/json")
+            };
+            using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            response.EnsureSuccessStatusCode();
+            using var document = JsonDocument.Parse(body);
+            if (!document.RootElement.TryGetProperty("content", out var contentElement))
+                throw new InvalidOperationException("The local AI server returned an unexpected response.");
+            var answer = contentElement.GetString()?.Trim() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(answer))
-            {
-                var detail = error.Length > 1800 ? error[^1800..] : error;
-                throw new InvalidOperationException(
-                    $"The local AI process returned no answer (exit code {process.ExitCode}). {detail}".Trim());
-            }
-
-            // Some llama.cpp Windows builds return a non-zero status after successfully
-            // emitting a complete single-turn answer. Preserve usable local output; an
-            // empty response remains a hard failure above.
+                throw new InvalidOperationException("The local AI server returned an empty answer.");
+            onOutput(answer);
             return answer;
         }
-        catch (OperationCanceledException)
+        finally
         {
-            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-            catch { }
-            throw;
+            GenerationLock.Release();
         }
+    }
+
+    private static async Task EnsureServerAsync(CancellationToken cancellationToken)
+    {
+        await ServerLock.WaitAsync(cancellationToken);
+        try
+        {
+            if (_server is { HasExited: false } && _endpoint is not null)
+            {
+                try
+                {
+                    using var health = await Client.GetAsync(new Uri(_endpoint, "health"), cancellationToken);
+                    if (health.IsSuccessStatusCode) return;
+                }
+                catch (HttpRequestException) { }
+            }
+
+            StopServer();
+            var localRoot = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Au2M8");
+            var appRoot = AppContext.BaseDirectory;
+            var localRuntime = Path.Combine(localRoot, "Runtime");
+            var appRuntime = Path.Combine(appRoot, "Runtime");
+            var runtimeDirectory = File.Exists(Path.Combine(localRuntime, "llama-server.exe"))
+                ? localRuntime : appRuntime;
+            var localModel = Path.Combine(localRoot, "Models", ModelFileName);
+            var appModel = Path.Combine(appRoot, "Models", ModelFileName);
+            _modelPath = File.Exists(localModel) ? localModel : appModel;
+            _serverExecutable = Path.Combine(runtimeDirectory, "llama-server.exe");
+            if (!File.Exists(_serverExecutable))
+                throw new FileNotFoundException("The bundled persistent local AI server is missing. Use the latest complete Au2M8 Windows bundle.", _serverExecutable);
+            if (!File.Exists(_modelPath))
+                throw new FileNotFoundException("The bundled Qwen3 model is missing. Use the complete Au2M8 Windows bundle.", _modelPath);
+
+            var port = GetAvailablePort();
+            _endpoint = new Uri($"http://127.0.0.1:{port}/");
+            var start = new ProcessStartInfo
+            {
+                FileName = _serverExecutable,
+                WorkingDirectory = runtimeDirectory,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            start.ArgumentList.Add("-m");
+            start.ArgumentList.Add(_modelPath);
+            start.ArgumentList.Add("--host");
+            start.ArgumentList.Add("127.0.0.1");
+            start.ArgumentList.Add("--port");
+            start.ArgumentList.Add(port.ToString());
+            start.ArgumentList.Add("-c");
+            start.ArgumentList.Add("4096");
+            start.ArgumentList.Add("-t");
+            start.ArgumentList.Add(Math.Clamp(Environment.ProcessorCount - 1, 1, 6).ToString());
+            start.ArgumentList.Add("--no-webui");
+
+            _server = new Process { StartInfo = start, EnableRaisingEvents = true };
+            if (!_server.Start())
+                throw new InvalidOperationException("The persistent local AI server could not be started.");
+            _server.BeginOutputReadLine();
+            _server.BeginErrorReadLine();
+
+            var deadline = DateTime.UtcNow.AddMinutes(3);
+            while (DateTime.UtcNow < deadline)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (_server.HasExited)
+                    throw new InvalidOperationException($"The local AI server exited during startup (code {_server.ExitCode}).");
+                try
+                {
+                    using var health = await Client.GetAsync(new Uri(_endpoint, "health"), cancellationToken);
+                    if (health.IsSuccessStatusCode) return;
+                }
+                catch (HttpRequestException) { }
+                await Task.Delay(500, cancellationToken);
+            }
+            StopServer();
+            throw new TimeoutException("The local AI model did not finish loading within three minutes.");
+        }
+        finally
+        {
+            ServerLock.Release();
+        }
+    }
+
+    private static int GetAvailablePort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    public static void Shutdown()
+    {
+        StopServer();
+    }
+
+    private static void StopServer()
+    {
+        var process = _server;
+        _server = null;
+        _endpoint = null;
+        if (process is null) return;
+        try
+        {
+            if (!process.HasExited) process.Kill(entireProcessTree: true);
+            process.Dispose();
+        }
+        catch (InvalidOperationException) { }
+        catch (System.ComponentModel.Win32Exception) { }
     }
 }
 
