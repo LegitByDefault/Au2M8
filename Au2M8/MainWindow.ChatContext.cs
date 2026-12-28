@@ -21,6 +21,9 @@ public partial class MainWindow
         public string AiNotes { get; set; } = "";
         public string UserNotes { get; set; } = "";
         public string HardlineInstructions { get; set; } = "";
+        public bool IncludeAiNotes { get; set; } = true;
+        public bool IncludeUserNotes { get; set; } = true;
+        public bool IncludeHardlineInstructions { get; set; } = true;
         public List<ChatReferenceItem> References { get; set; } = new();
     }
 
@@ -28,6 +31,10 @@ public partial class MainWindow
     {
         public string Path { get; set; } = "";
         public bool IsFolder { get; set; }
+        public bool IncludeInPrompt { get; set; } = true;
+        public string RefreshInterval { get; set; } = "Every message";
+        [JsonIgnore] public string CachedContent { get; set; } = "";
+        [JsonIgnore] public DateTime LastCheckedUtc { get; set; } = DateTime.MinValue;
         public string DisplayName => (IsFolder ? "Folder · " : "File · ") + System.IO.Path.GetFileName(Path.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar));
     }
 
@@ -37,10 +44,23 @@ public partial class MainWindow
         {
             if (File.Exists(ChatContextPath))
                 _chatContext = JsonSerializer.Deserialize<ChatContextState>(File.ReadAllText(ChatContextPath)) ?? new ChatContextState();
+            _chatContext.References ??= new List<ChatReferenceItem>();
             AiNotesBox.Text = _chatContext.AiNotes;
             UserNotesBox.Text = _chatContext.UserNotes;
             HardlineInstructionsBox.Text = _chatContext.HardlineInstructions;
+            IncludeAiNotesCheck.IsChecked = _chatContext.IncludeAiNotes;
+            IncludeUserNotesCheck.IsChecked = _chatContext.IncludeUserNotes;
+            IncludeHardlineInstructionsCheck.IsChecked = _chatContext.IncludeHardlineInstructions;
+            foreach (var reference in _chatContext.References)
+            {
+                reference.CachedContent = "";
+                reference.LastCheckedUtc = DateTime.MinValue;
+            }
             RefreshChatReferences();
+            RefreshDueChatReferenceContent(force: true);
+            _chatReferenceTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+            _chatReferenceTimer.Tick += (_, _) => RefreshDueChatReferenceContent();
+            _chatReferenceTimer.Start();
         }
         catch (Exception ex)
         {
@@ -55,6 +75,9 @@ public partial class MainWindow
             _chatContext.AiNotes = AiNotesBox.Text;
             _chatContext.UserNotes = UserNotesBox.Text;
             _chatContext.HardlineInstructions = HardlineInstructionsBox.Text;
+            _chatContext.IncludeAiNotes = IncludeAiNotesCheck.IsChecked == true;
+            _chatContext.IncludeUserNotes = IncludeUserNotesCheck.IsChecked == true;
+            _chatContext.IncludeHardlineInstructions = IncludeHardlineInstructionsCheck.IsChecked == true;
             Directory.CreateDirectory(Path.GetDirectoryName(ChatContextPath)!);
             File.WriteAllText(ChatContextPath, JsonSerializer.Serialize(_chatContext, new JsonSerializerOptions { WriteIndented = true }));
             ChatContextStatusText.Text = "Chat context saved locally · " + _chatContext.References.Count + " reference(s).";
@@ -110,6 +133,30 @@ public partial class MainWindow
         if (_chatContext.References.Any(r => string.Equals(r.Path, fullPath, StringComparison.OrdinalIgnoreCase))) return;
         _chatContext.References.Add(new ChatReferenceItem { Path = fullPath, IsFolder = isFolder });
         RefreshChatReferences();
+    }
+
+    private void ChatReferenceToggle_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        SaveChatContext();
+        RefreshDueChatReferenceContent(force: true);
+    }
+
+    private void ChatReferenceInterval_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        SaveChatContext();
+        RefreshDueChatReferenceContent();
+    }
+
+    private void RefreshChatReference_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (ChatReferencesList.SelectedItem is not ChatReferenceItem selected)
+        {
+            ChatContextStatusText.Text = "Select a reference source to refresh.";
+            return;
+        }
+        RefreshOneChatReference(selected);
+        SaveChatContext();
     }
 
     private void RemoveChatReference_Click(object sender, System.Windows.RoutedEventArgs e)
