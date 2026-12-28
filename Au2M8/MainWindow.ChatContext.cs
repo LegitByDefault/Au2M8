@@ -1,8 +1,11 @@
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Text.Json.Serialization;
+using System.Xml;
+using System.Xml.Linq;
 using Microsoft.Win32;
 
 namespace Au2M8;
@@ -14,7 +17,7 @@ public partial class MainWindow
     private ChatContextState _chatContext = new();
     private System.Windows.Threading.DispatcherTimer? _chatReferenceTimer;
     private static readonly HashSet<string> ChatTextExtensions = new(StringComparer.OrdinalIgnoreCase)
-    { ".txt", ".md", ".json", ".csv", ".xml", ".yaml", ".yml", ".log", ".cs", ".xaml", ".py", ".js", ".ts", ".html", ".css", ".ini", ".config", ".ps1", ".sql", ".toml" };
+    { ".txt", ".md", ".json", ".csv", ".xml", ".yaml", ".yml", ".log", ".cs", ".xaml", ".py", ".js", ".ts", ".html", ".css", ".ini", ".config", ".ps1", ".sql", ".toml", ".docx", ".pptx", ".xlsx" };
 
     private sealed class ChatContextState
     {
@@ -275,7 +278,7 @@ public partial class MainWindow
                 try
                 {
                     var info = new FileInfo(entry);
-                    if (info.Length > 512_000) continue;
+                    if (info.Length > 2_000_000) continue;
                     var excerpt = ReadChatReferenceFile(entry, Math.Min(5000, 16000 - builder.Length));
                     if (!string.IsNullOrWhiteSpace(excerpt))
                     {
@@ -294,12 +297,99 @@ public partial class MainWindow
     private static string ReadChatReferenceFile(string path, int maxChars)
     {
         if (!File.Exists(path)) return "[File unavailable]";
-        if (!ChatTextExtensions.Contains(System.IO.Path.GetExtension(path))) return "[File type is not a supported text reference]";
+        var extension = System.IO.Path.GetExtension(path);
+        if (!ChatTextExtensions.Contains(extension)) return "[File type is not a supported text reference]";
         var info = new FileInfo(path);
+        if (extension.Equals(".docx", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".pptx", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            if (info.Length > 10_000_000) return "[Office document omitted: larger than 10 MB]";
+            return ReadOfficeDocumentText(path, maxChars);
+        }
         if (info.Length > 2_000_000) return "[File omitted: larger than 2 MB]";
         var value = File.ReadAllText(path);
-        if (value.IndexOf('\0') >= 0) return "[File omitted: appears to be binary]";
+        if (value.IndexOf('\\0') >= 0) return "[File omitted: appears to be binary]";
         return value.Length <= maxChars ? value : value[..maxChars] + Environment.NewLine + "[File excerpt truncated]";
+    }
+
+    private static string ReadOfficeDocumentText(string path, int maxChars)
+    {
+        using var archive = ZipFile.OpenRead(path);
+        if (archive.Entries.Sum(entry => entry.Length) > 25_000_000)
+            return "[Office document omitted: expanded content exceeds the 25 MB safety limit]";
+        var extension = System.IO.Path.GetExtension(path);
+        var builder = new StringBuilder();
+        var xmlSettings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+        string ExtractText(ZipArchiveEntry entry)
+        {
+            using var stream = entry.Open();
+            using var reader = XmlReader.Create(stream, xmlSettings);
+            var document = XDocument.Load(reader);
+            return string.Join(" ", document.Descendants()
+                .Where(node => node.Name.LocalName == "t")
+                .Select(node => node.Value)
+                .Where(value => !string.IsNullOrWhiteSpace(value)));
+        }
+
+        if (extension.Equals(".docx", StringComparison.OrdinalIgnoreCase))
+        {
+            var document = archive.GetEntry("word/document.xml");
+            if (document is null) return "[Word document text was not found]";
+            builder.Append(ExtractText(document));
+        }
+        else if (extension.Equals(".pptx", StringComparison.OrdinalIgnoreCase))
+        {
+            var slides = archive.Entries
+                .Where(entry => entry.FullName.StartsWith("ppt/slides/slide", StringComparison.OrdinalIgnoreCase) &&
+                                entry.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(entry => entry.FullName, StringComparer.OrdinalIgnoreCase);
+            foreach (var slide in slides)
+            {
+                builder.AppendLine(ExtractText(slide));
+                if (builder.Length >= maxChars) break;
+            }
+        }
+        else if (extension.Equals(".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            var sharedStrings = new List<string>();
+            var sharedEntry = archive.GetEntry("xl/sharedStrings.xml");
+            if (sharedEntry is not null)
+            {
+                using var stream = sharedEntry.Open();
+                using var reader = XmlReader.Create(stream, xmlSettings);
+                var document = XDocument.Load(reader);
+                sharedStrings = document.Descendants()
+                    .Where(node => node.Name.LocalName == "si")
+                    .Select(item => string.Concat(item.Descendants().Where(node => node.Name.LocalName == "t").Select(node => node.Value)))
+                    .ToList();
+            }
+            var sheets = archive.Entries
+                .Where(entry => entry.FullName.StartsWith("xl/worksheets/sheet", StringComparison.OrdinalIgnoreCase) &&
+                                entry.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(entry => entry.FullName, StringComparer.OrdinalIgnoreCase);
+            foreach (var sheet in sheets)
+            {
+                using var stream = sheet.Open();
+                using var reader = XmlReader.Create(stream, xmlSettings);
+                var document = XDocument.Load(reader);
+                foreach (var cell in document.Descendants().Where(node => node.Name.LocalName == "c"))
+                {
+                    var type = (string?)cell.Attribute("t") ?? "";
+                    var value = cell.Elements().FirstOrDefault(node => node.Name.LocalName == "v")?.Value ?? "";
+                    if (type == "s" && int.TryParse(value, out var index) && index >= 0 && index < sharedStrings.Count)
+                        value = sharedStrings[index];
+                    else if (type == "inlineStr")
+                        value = string.Concat(cell.Descendants().Where(node => node.Name.LocalName == "t").Select(node => node.Value));
+                    if (!string.IsNullOrWhiteSpace(value)) builder.Append(value).Append(" | ");
+                    if (builder.Length >= maxChars) break;
+                }
+                builder.AppendLine();
+                if (builder.Length >= maxChars) break;
+            }
+        }
+        var text = builder.ToString().Trim();
+        return text.Length <= maxChars ? text : text[..maxChars] + Environment.NewLine + "[Office document excerpt truncated]";
     }
 
     private string BuildChatContextPrompt()
