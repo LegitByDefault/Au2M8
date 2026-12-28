@@ -90,6 +90,7 @@
           <Button x:Name="ReadScreenTextButton" Content="Read text in selected area" Click="ReadScreenText_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
           <Button x:Name="ChooseTextDestinationButton" Content="Choose destination app (3-second switch)" Click="ChooseTextDestination_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
           <TextBlock x:Name="TextDestinationStatus" Text="Destination: not selected" FontSize="11" Foreground="#426579" TextWrapping="Wrap" Margin="0,0,0,6"/>
+          <CheckBox x:Name="AutoTransferTextWhenStableCheck" Content="Automatically transfer when source becomes stable" IsChecked="True" Margin="0,2,0,6"/>
           <CheckBox x:Name="RequestTextApprovalCheck" Content="Request Approval before text transfer" IsChecked="False" Margin="0,2,0,6"/>
           <Button x:Name="TransferScreenTextButton" Content="Transfer recognized text" Click="TransferScreenText_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
           <TextBlock Text="Recognized text / review" FontSize="11" FontWeight="Bold" Margin="0,4,0,4"/>
