@@ -43,7 +43,7 @@ public static class ScreenTextReader
 
         var found = new List<ScreenTextRegion>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        var elements = root.FindAll(TreeScope.Element | TreeScope.Descendants, Condition.TrueCondition);
+        var elements = root.FindAll(TreeScope.Element | TreeScope.Descendants, System.Windows.Automation.Condition.TrueCondition);
         var count = Math.Min(elements.Count, MaximumElements);
 
         for (var i = 0; i < count; i++)
