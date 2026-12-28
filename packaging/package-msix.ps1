@@ -180,21 +180,28 @@ $readme = @'
 Au2M8 Windows build
 
 PORTABLE:
-1. Extract the Portable folder.
-2. Run Au2M8.exe.
-3. This build uses Windows UI Automation for accessible text. Windows OCR may be unavailable because this portable build has no package identity.
+1. Extract the entire Au2M8-Windows-Bundle.zip.
+2. Open the Portable folder and run Au2M8.exe.
+3. The Portable folder includes the offline CPU AI runtime and model. Windows OCR may be unavailable here because this build has no package identity.
 
 INSTALLER (recommended for Windows OCR):
-1. Extract this bundle.
-2. Right-click Installer\Install-Au2M8.ps1 and choose Run with PowerShell, or run it from PowerShell.
-3. The script requests administrator approval, shows the certificate thumbprint, asks you to type TRUST, adds the included self-signed certificate to Local Machine\Trusted People, and installs the MSIX.
-4. The installer copies the bundled local AI runtime/model into your per-user LocalAppData folder.\n5. Launch Au2M8 from Start.
+1. Extract the entire ZIP. Keep the Portable and Installer folders together.
+2. Run Installer\Install-Au2M8.ps1 from PowerShell.
+3. Review the certificate subject and thumbprint. Type TRUST only if this is the Au2M8 bundle you intended to install. Windows then asks for administrator approval to trust the package certificate.
+4. The script copies the bundled local AI runtime/model into your per-user LocalAppData folder and installs the MSIX for your Windows account.
+5. Launch Au2M8 from the Start menu.
 
-The included MSIX uses Windows' built-in offline OCR. OCR language packs must already be installed in Windows. The app does not download language packs or send screen contents anywhere.
+LOCAL AI:
+The bundle includes Qwen3-0.6B Q4_0 and the llama.cpp CPU runtime. Both run locally; the app does not download a model or start a local web server. This is a compact model for basic assistance and is less capable than larger models. See Portable\Licenses for license notices.
 
-This development build is self-signed, not a commercial publisher-signed release. The installer asks for UAC elevation because Windows requires a self-signed package certificate in Local Machine\Trusted People. It shows the certificate thumbprint and requires you to type TRUST before changing that trust store. Review the certificate and scripts before proceeding.
+OCR:
+The MSIX build uses Windows' built-in offline OCR. An appropriate Windows OCR language pack must already be installed. Au2M8 does not download language packs or send screen contents anywhere.
 
-Recordings remain under Documents\Au2M8\Recordings. Uninstalling the app does not delete those files.
+SIGNING:
+This development build is self-signed, not a commercial publisher-signed release. The installer shows the certificate thumbprint and requires you to type TRUST before it changes the Local Machine\Trusted People certificate store. Review the included certificate and scripts before proceeding.
+
+UNINSTALL:
+Run Installer\Uninstall-Au2M8.ps1. It removes the app and local AI runtime/model, but preserves Documents\Au2M8 recordings and LocalAppData\Au2M8 chat memory. It offers to remove the development signing certificate separately.
 '@
 Set-Content -Path (Join-Path $bundleRoot 'README.txt') -Value $readme -Encoding UTF8
 $zip = Join-Path $OutputDirectory 'Au2M8-Windows-Bundle.zip'
