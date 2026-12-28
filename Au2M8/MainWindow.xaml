@@ -75,7 +75,7 @@
             <Button x:Name="MonitorStartButton" Content="Wait until stable" Click="MonitorStart_Click"/>
             <Button x:Name="MonitorStopButton" Content="Cancel wait" Click="MonitorStop_Click" IsEnabled="False"/>
           </WrapPanel>
-          <TextBlock Text="Drag on the screen to choose an area, or enter coordinates manually. This detects visual stability, not text or meaning." Foreground="#5E7482" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,8"/>
+          <TextBlock Text="Drag on the screen to choose an area, or enter coordinates manually. This samples 256 pixels every 0.5 seconds; it does not read text or understand meaning. If change-first is enabled, the wait can continue indefinitely until a change occurs. Use Cancel wait to stop it." Foreground="#5E7482" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,8"/>
           <Separator Margin="0,6,0,12"/>
           <Separator Margin="0,8,0,10"/>
           <DockPanel Margin="0,0,0,8">
