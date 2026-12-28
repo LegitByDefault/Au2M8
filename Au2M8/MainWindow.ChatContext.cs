@@ -61,7 +61,16 @@ public partial class MainWindow
         }
     }
 
-    private void SaveAiNotes_Click(object sender, System.Windows.RoutedEventArgs e) => SaveChatContext();
+    private void ClearAiNotes_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (System.Windows.MessageBox.Show(this, "Clear the assistant-owned AI Notes for this chat?", "Clear AI Notes",
+            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No)
+            != System.Windows.MessageBoxResult.Yes) return;
+        _chatContext.AiNotes = "";
+        AiNotesBox.Clear();
+        SaveChatContext();
+    }
+
     private void SaveUserNotes_Click(object sender, System.Windows.RoutedEventArgs e) => SaveChatContext();
     private void SaveHardlineInstructions_Click(object sender, System.Windows.RoutedEventArgs e) => SaveChatContext();
 
