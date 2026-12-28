@@ -29,12 +29,16 @@ public partial class MainWindow : Window
     private static readonly string ChatMemoryPath = Path.Combine(ChatMemoryFolder, "ChatMemory.json");
     private HwndSource? _source;
     private bool _hotkeyAvailable;
+    private bool _emergencyStopHotkeyAvailable;
     private nint _textDestinationWindow;
     private uint _textDestinationProcessId;
     private string? _textDestinationProcessName;
     private long _lastCountUpdateTick;
-    private const int HotkeyId = 0xA282;
+    private const int HotkeyId = 0xA282; // F12: playback stop
+    private const int EmergencyStopHotkeyId = 0xA283; // Ctrl+Alt+Esc: global AI + playback stop
     private const int WmHotkey = 0x0312;
+    private const uint ModAlt = 0x0001;
+    private const uint ModControl = 0x0002;
     private static readonly string SaveFolder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Au2M8", "Recordings");
 
@@ -56,6 +60,7 @@ public partial class MainWindow : Window
             SaveChatContext();
             _recorder.Stop();
             Native.UnregisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId);
+            Native.UnregisterHotKey(new WindowInteropHelper(this).Handle, EmergencyStopHotkeyId);
         };
         LoadSavedRecordings();
         LoadChatMemory();
@@ -81,14 +86,29 @@ public partial class MainWindow : Window
     {
         _source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
         _source?.AddHook(WndProc);
-        _hotkeyAvailable = Native.RegisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId, 0, 0x7B);
-        if (!_hotkeyAvailable)
-            StatusText.Text = "Warning: F12 emergency stop could not be registered. Close conflicting hotkey apps before playback.";
+        var windowHandle = new WindowInteropHelper(this).Handle;
+        _hotkeyAvailable = Native.RegisterHotKey(windowHandle, HotkeyId, 0, 0x7B);
+        _emergencyStopHotkeyAvailable = Native.RegisterHotKey(windowHandle, EmergencyStopHotkeyId, ModControl | ModAlt, 0x1B);
+        DeveloperDiagnosticsCheck.IsChecked = DeveloperDiagnostics.Enabled;
+        if (!_emergencyStopHotkeyAvailable)
+            StatusText.Text = "WARNING: Ctrl+Alt+Esc emergency stop could not be registered. Use Revoke AI actions and Stop playback; close conflicting hotkey apps.";
+        else if (!_hotkeyAvailable)
+            StatusText.Text = "Warning: F12 playback stop could not be registered. Ctrl+Alt+Esc remains available for the global emergency stop.";
     }
 
     private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
     {
-        if (msg == WmHotkey && wParam.ToInt32() == HotkeyId)
+        if (msg == WmHotkey && wParam.ToInt32() == EmergencyStopHotkeyId)
+        {
+            AiActionExecutor.RevokeAll();
+            StopPlayback();
+            _monitorCts?.Cancel();
+            _chatCts?.Cancel();
+            StatusText.Text = "EMERGENCY STOP: AI actions revoked; playback, screen monitoring, and AI generation cancelled. Gate remains locked.";
+            DeveloperDiagnostics.WriteEvent("EmergencyStop", "Ctrl+Alt+Esc activated; AI action gate revoked and active operations cancellation requested.");
+            handled = true;
+        }
+        else if (msg == WmHotkey && wParam.ToInt32() == HotkeyId)
         {
             StopPlayback();
             handled = true;
@@ -1011,6 +1031,12 @@ public partial class MainWindow : Window
     private void Help_Click(object sender, RoutedEventArgs e)
     {
         const string help =
+            "FIRST TIME USING AU2M8 — START HERE\n\n" +
+            "A. Safety setup: keep Confirm before playback enabled. Open Permission profiles and leave Restricted active until you deliberately need an AI capability. The AI action gate starts locked every time Au2M8 launches. Ctrl+Alt+Esc is the global emergency stop: it revokes AI actions and requests cancellation of playback, screen monitoring, and AI generation. F12 stops playback only. If the global shortcut cannot be registered, use the visible Revoke AI actions and Stop playback buttons and resolve the shortcut conflict before relying on the hotkey.\n\n" +
+            "B. First recording: leave Record keyboard input off. Click Record, switch to the app you want to automate, perform a short harmless sequence, return to Au2M8, and click Stop. Select the new recording and inspect its event count and target application before saving.\n\n" +
+            "C. First playback: save your work in the target app. Select the recording, keep Confirm before playback checked, and click Play selected. During the three-second countdown, switch to the recorded target app. Playback is blocked if a new recording's target process does not match the foreground app. Press F12 or Ctrl+Alt+Esc to stop. Test with a harmless action first.\n\n" +
+            "D. AI permissions: open Permission profiles, choose the least-privileged profile that meets the task, and set it active. Restricted denies AI actions. Only then, if needed, click Enable AI action gate and confirm. The profile still decides which actions are allowed and which require approval. Revoke AI actions or press Ctrl+Alt+Esc to lock the gate again.\n\n" +
+            "E. Developer diagnostics: enable the local developer diagnostics checkbox only when troubleshooting. Logs stay under LocalAppData\\Au2M8\\Diagnostics. They record technical exception metadata and stack traces, not screen contents, typed text, recordings, chat prompts, or file contents. They are not uploaded. Turn diagnostics off when finished; use Open diagnostics folder to inspect or manually delete logs.\n\n" +
             "Au2M8 — Quick guide\n\n" +
             "1. Record: click Record, perform the actions in the target app, then return to Au2M8 and click Stop. " +
             "The recording appears in the list.\n\n" +
@@ -1050,7 +1076,7 @@ public partial class MainWindow : Window
             "after every app launch. Arbitrary scripts, shell commands, deletion, and file writes are not available " +
             "to the chat model.\n\n" +
             "Offline and privacy: Au2M8 is designed to run locally. Recordings are stored on this PC. Chat memory " +
-            "is stored as plain text under LocalAppData\\Au2M8; do not enter passwords. The local model does not connect to a network or cloud service. Keyboard " +
+            "is stored as plain text under LocalAppData\\Au2M8; do not enter passwords. The local model does not connect to a network or cloud service. Developer diagnostics are opt-in and local only; they omit screen/text/recording/chat/file content. Keyboard " +
             "recordings may contain sensitive input; review and delete them when no longer needed.\n\n" +
             "Limitations: accessible text depends on what each app exposes to Windows UI Automation. If no " +
             "accessible text is found, the MSIX-installed build tries Windows offline OCR using an installed " +
