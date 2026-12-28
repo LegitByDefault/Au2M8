@@ -47,7 +47,6 @@
             <CheckBox x:Name="LaunchManageAppsCheck" Content="Launch and manage applications" Margin="0,4"/>
             <CheckBox x:Name="RunScriptsCheck" Content="Run scripts and commands (high impact)" Margin="0,4"/>
             <CheckBox x:Name="ChangeSystemSettingsCheck" Content="Change Windows settings (high impact)" Margin="0,4"/>
-            <CheckBox x:Name="NetworkAccessCheck" Content="Allow network access" Margin="0,4"/>
             <Separator Margin="0,10"/>
             <TextBlock Text="SAFETY" FontWeight="Bold" Margin="0,4,0,5"/>
             <CheckBox x:Name="RequireApprovalCheck" Content="Require confirmation for destructive or high-impact actions" IsChecked="True" Margin="0,4"/>
