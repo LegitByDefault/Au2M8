@@ -24,7 +24,15 @@ public static class ScreenOcrReader
             (long)x + width > int.MaxValue || (long)y + height > int.MaxValue)
             throw new ArgumentOutOfRangeException(nameof(width), "The OCR screen rectangle is invalid or too large.");
 
-        var engine = OcrEngine.TryCreateFromUserProfileLanguages();
+        OcrEngine? engine;
+        try
+        {
+            engine = OcrEngine.TryCreateFromUserProfileLanguages();
+        }
+        catch (Exception ex)
+        {
+            return new ScreenOcrResult("", $"Windows OCR requires the installed MSIX build with package identity. {ex.Message}");
+        }
         if (engine is null)
             return new ScreenOcrResult("", "Windows OCR is unavailable. Install an OCR language pack for one of your Windows display languages.");
 
