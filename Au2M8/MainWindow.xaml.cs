@@ -911,6 +911,19 @@ public partial class MainWindow : Window
                 BuildLocalChatPrompt(),
                 chunk => response.Append(chunk),
                 _chatCts.Token);
+            if (generatedAnswer.Contains("[[AU2M8_ACTION:", StringComparison.Ordinal))
+            {
+                var actionResult = await ProcessAiActionDirectivesAsync(generatedAnswer, _chatCts.Token);
+                var followUpPrompt = BuildLocalChatPrompt()
+                    + Environment.NewLine + "RESULT OF YOUR PREVIOUS PERMISSION-GATED ACTION REQUEST:"
+                    + Environment.NewLine + actionResult
+                    + Environment.NewLine + "Interpret the result and answer the user. If another supported desktop action is essential, request it using the exact directive schema; otherwise answer normally."
+                    + Environment.NewLine + "/no_think";
+                generatedAnswer = await LocalAiChat.GenerateAsync(
+                    followUpPrompt,
+                    chunk => response.Append(chunk),
+                    _chatCts.Token);
+            }
             var actionProcessedAnswer = await ProcessAiActionDirectivesAsync(generatedAnswer, _chatCts.Token);
             var answer = ApplyAiNoteDirective(actionProcessedAnswer);
             ChatHistoryBox.AppendText(answer + Environment.NewLine + Environment.NewLine);
