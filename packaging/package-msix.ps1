@@ -94,10 +94,21 @@ Remove-Item $pfx -Force
 $install = @'
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$certificate = Join-Path $here 'Au2M8.cer'
+$certificatePath = Join-Path $here 'Au2M8.cer'
 $package = Join-Path $here 'Au2M8.msix'
-Import-Certificate -FilePath $certificate -CertStoreLocation 'Cert:\CurrentUser\TrustedPeople' | Out-Null
-Import-Certificate -FilePath $certificate -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
+$principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $arguments -Wait
+    exit
+}
+$certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
+Write-Host "This will trust the Au2M8 development signing certificate in Local Machine\\Trusted People."
+Write-Host "Subject: $($certificate.Subject)"
+Write-Host "Thumbprint: $($certificate.Thumbprint)"
+$confirmation = Read-Host 'Only continue if this certificate came with the Au2M8 bundle you intended to install. Type TRUST to proceed'
+if ($confirmation -cne 'TRUST') { throw 'Certificate trust was not approved; no package was installed.' }
+Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\\LocalMachine\\TrustedPeople' | Out-Null
 Add-AppxPackage -Path $package
 Write-Host 'Au2M8 is installed. Launch it from the Windows Start menu.'
 '@
@@ -120,12 +131,12 @@ PORTABLE:
 INSTALLER (recommended for Windows OCR):
 1. Extract this bundle.
 2. Right-click Installer\Install-Au2M8.ps1 and choose Run with PowerShell, or run it from PowerShell.
-3. The script trusts the included self-signed build certificate for the current Windows user and installs the MSIX.
+3. The script requests administrator approval, shows the certificate thumbprint, asks you to type TRUST, adds the included self-signed certificate to Local Machine\\Trusted People, and installs the MSIX.
 4. Launch Au2M8 from Start.
 
 The included MSIX uses Windows' built-in offline OCR. OCR language packs must already be installed in Windows. The app does not download language packs or send screen contents anywhere.
 
-This development build is self-signed, not a commercial publisher-signed release. Windows may show a publisher warning before installation. Review the scripts and certificate before trusting them.
+This development build is self-signed, not a commercial publisher-signed release. The installer asks for UAC elevation because Windows requires a self-signed package certificate in Local Machine\\Trusted People. It shows the certificate thumbprint and requires you to type TRUST before changing that trust store. Review the certificate and scripts before proceeding.
 
 Recordings remain under Documents\Au2M8\Recordings. Uninstalling the app does not delete those files.
 '@
