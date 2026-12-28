@@ -17,12 +17,14 @@ public sealed class MouseRecorder
     private readonly Stopwatch _clock = new();
     private long _lastMoveMs;
     public List<MouseEventData> Events { get; private set; } = new();
+    public List<string> TargetProcessNames { get; private set; } = new();
     public event EventHandler? EventAdded;
 
     public void Start(bool captureKeyboard = false)
     {
         Stop();
         Events = new();
+        TargetProcessNames = new();
         _lastMoveMs = 0;
         _clock.Restart();
         using var process = Process.GetCurrentProcess();
@@ -65,6 +67,21 @@ public sealed class MouseRecorder
         return processId == (uint)Environment.ProcessId;
     }
 
+    private void TrackTargetProcess(nint hwnd)
+    {
+        if (hwnd == 0) return;
+        Native.GetWindowThreadProcessId(hwnd, out var processId);
+        if (processId == 0 || processId == (uint)Environment.ProcessId) return;
+        try
+        {
+            using var process = Process.GetProcessById((int)processId);
+            if (!TargetProcessNames.Contains(process.ProcessName, StringComparer.OrdinalIgnoreCase))
+                TargetProcessNames.Add(process.ProcessName);
+        }
+        catch (ArgumentException) { /* The target may have exited during the hook callback. */ }
+        catch (InvalidOperationException) { /* Ignore processes that exit while being inspected. */ }
+    }
+
     private void AddEvent(MouseEventData item)
     {
         var elapsed = _clock.ElapsedMilliseconds;
@@ -89,6 +106,7 @@ public sealed class MouseRecorder
                 if (targetProcessId != (uint)Environment.ProcessId &&
                     (msg != WmMouseMove || elapsed - _lastMoveMs >= 18))
                 {
+                    TrackTargetProcess(target);
                     if (msg == WmMouseMove) _lastMoveMs = elapsed;
                     var kind = msg switch
                     {
@@ -116,6 +134,7 @@ public sealed class MouseRecorder
             var msg = wParam.ToInt32();
             if (msg is WmKeyDown or WmKeyUp or WmSysKeyDown or WmSysKeyUp)
             {
+                TrackTargetProcess(Native.GetForegroundWindow());
                 var key = Marshal.PtrToStructure<Native.KBDLLHOOKSTRUCT>(lParam);
                 // F12 is reserved as the emergency stop and is deliberately not recorded.
                 if (key.vkCode != 0x7B)
