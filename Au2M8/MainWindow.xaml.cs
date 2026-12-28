@@ -1043,6 +1043,7 @@ public partial class MainWindow : Window
     private void Help_Click(object sender, RoutedEventArgs e)
     {
         const string help =
+            "Developer: Ragnarok\\n\\n" +
             "FIRST TIME USING AU2M8 — START HERE\n\n" +
             "A. Safety setup: keep Confirm before playback enabled. Open Permission profiles and leave Restricted active until you deliberately need an AI capability. The AI action gate starts locked every time Au2M8 launches. Ctrl+Alt+Esc is the global emergency stop: it revokes AI actions and requests cancellation of playback, screen monitoring, and AI generation. F12 stops playback only. If the global shortcut cannot be registered, use the visible Revoke AI actions and Stop playback buttons and resolve the shortcut conflict before relying on the hotkey.\n\n" +
             "B. First recording: leave Record keyboard input off. Click Record, switch to the app you want to automate, perform a short harmless sequence, return to Au2M8, and click Stop. Select the new recording and inspect its event count and target application before saving.\n\n" +
