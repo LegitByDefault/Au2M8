@@ -14,7 +14,7 @@ Au2M8 is a Windows desktop automation app designed to run locally.
 
 - Global mouse recording: movement, left/right/middle clicks, and wheel.
 - Optional keyboard recording (off by default); when enabled it records keys in other applications, so do not record passwords or other sensitive input.
-- Playback confirmation in safety mode; a three-second focus-switch countdown before input begins; F12 emergency stop, with automatic release of held keys/buttons if playback is interrupted.
+- Playback confirmation in safety mode; a three-second focus-switch countdown before input begins; new recordings save the names of target application processes and playback blocks when a different app is foreground; F12 emergency stop, with automatic release of held keys/buttons if playback is interrupted.
 - Playback validates loaded recording event types, key codes, pointer coordinates, delays, and event count before sending live input. Missing or null event lists in imported JSON are normalized safely before display.
 - Playback preserves recorded pauses up to five minutes; longer or invalid delays are rejected during recording validation.
 - Playback of selected recordings; recording and playback are prevented from running at the same time.
@@ -40,7 +40,7 @@ The published app is self-contained. The build uses the .NET SDK and Windows des
 
 ## Current limitations
 
-This is an initial source foundation, not a finished installer. OCR/text recognition, automatic window targeting, and repeat-until-condition workflow editing remain future work. Screen monitoring now supports dragging a rectangle over the primary display or entering pixel coordinates manually. It samples pixels locally and detects sampled visual changes and stability, not text or semantic state. These features and the keyboard/mouse hooks still need Windows build and interactive testing. Mouse playback acts on the live desktop. After starting playback, use the three-second countdown to switch to the intended target app; only run a recording when the target application and screen are in the expected state.
+This is an initial source foundation, not a finished installer. OCR/text recognition, exact window-title/control targeting, and repeat-until-condition workflow editing remain future work. New recordings capture the process names receiving mouse or keyboard actions and check that one of those processes is foreground after the playback countdown; older recordings without this metadata still require manual target checking. Screen monitoring now supports dragging a rectangle over the primary display or entering pixel coordinates manually. It samples pixels locally and detects sampled visual changes and stability, not text or semantic state. These features and the keyboard/mouse hooks still need Windows build and interactive testing. Mouse playback acts on the live desktop. After starting playback, use the three-second countdown to switch to the intended target app. New recordings are blocked if the foreground process does not match a process captured during recording; this process-name check is a guardrail, not exact window or control targeting.
 
 
 ## Automated Windows build
