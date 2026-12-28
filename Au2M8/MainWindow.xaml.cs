@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Interop;
 
@@ -571,6 +572,108 @@ public partial class MainWindow : Window
         }
     }
 
+    private void AddMonitorStep_Click(object sender, RoutedEventArgs e)
+    {
+        if (RecordingsList.SelectedItem is not RecordingItem item)
+        {
+            StatusText.Text = "Select a recording before adding a monitor step.";
+            return;
+        }
+        if (!TryGetScreenRegion(out var x, out var y, out var width, out var height) ||
+            !int.TryParse(StableSecondsBox.Text, out var seconds) || seconds is < 1 or > 1800)
+        {
+            MessageBox.Show(this, "Choose a valid screen region and stable duration (1–1800 seconds).",
+                "Invalid monitor step", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        item.MonitorSteps.Add(new MonitorSequenceStep
+        {
+            X = x, Y = y, Width = width, Height = height,
+            StableSeconds = seconds,
+            WaitForChangeFirst = WaitForChangeCheck.IsChecked == true
+        });
+        RefreshMonitorSteps(item);
+        MonitorStepsList.SelectedIndex = item.MonitorSteps.Count - 1;
+        StatusText.Text = $"Added monitor step {item.MonitorSteps.Count} to '{item.Name}'.";
+    }
+
+    private void RemoveMonitorStep_Click(object sender, RoutedEventArgs e)
+    {
+        if (RecordingsList.SelectedItem is not RecordingItem item ||
+            MonitorStepsList.SelectedItem is not MonitorSequenceStep step) return;
+        item.MonitorSteps.Remove(step);
+        RefreshMonitorSteps(item);
+        StatusText.Text = "Monitor step removed.";
+    }
+
+    private void ClearMonitorSteps_Click(object sender, RoutedEventArgs e)
+    {
+        if (RecordingsList.SelectedItem is not RecordingItem item || item.MonitorSteps.Count == 0) return;
+        if (MessageBox.Show(this, "Remove all saved monitor steps from this recording?",
+            "Clear monitor sequence", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        item.MonitorSteps.Clear();
+        RefreshMonitorSteps(item);
+        StatusText.Text = "Monitor sequence cleared.";
+    }
+
+    private void RefreshMonitorSteps(RecordingItem item)
+    {
+        MonitorStepsList.ItemsSource = null;
+        MonitorStepsList.ItemsSource = item.MonitorSteps;
+    }
+
+    private async void RunMonitorSequence_Click(object sender, RoutedEventArgs e)
+    {
+        if (_monitorCts is not null) return;
+        if (RecordingsList.SelectedItem is not RecordingItem item || item.MonitorSteps.Count == 0)
+        {
+            StatusText.Text = "Select a recording with at least one saved monitor step.";
+            return;
+        }
+        _monitorCts = new CancellationTokenSource();
+        MonitorStartButton.IsEnabled = false;
+        MonitorStopButton.IsEnabled = true;
+        try
+        {
+            for (var index = 0; index < item.MonitorSteps.Count; index++)
+            {
+                var step = item.MonitorSteps[index];
+                StatusText.Text = $"Monitor sequence: step {index + 1} of {item.MonitorSteps.Count} — waiting for stability…";
+                var progress = new Progress<string>(message => StatusText.Text = $"Step {index + 1}: {message}");
+                await ScreenRegionMonitor.WaitUntilStableAsync(
+                    step.X, step.Y, step.Width, step.Height,
+                    TimeSpan.FromSeconds(step.StableSeconds), _monitorCts.Token,
+                    progress, step.WaitForChangeFirst);
+                if (AutoTransferTextWhenStableCheck.IsChecked == true)
+                {
+                    var result = await ScreenTextReader.ReadAccessibleTextAsync(
+                        step.X, step.Y, step.Width, step.Height, _monitorCts.Token);
+                    RecognizedTextBox.Text = result.Text;
+                    _recognizedScreenText = result.Text;
+                    TextReadCoverageText.Text = result.CoverageNote;
+                    if (!string.IsNullOrWhiteSpace(result.Text))
+                        TransferRecognizedText();
+                    else
+                        StatusText.Text = $"Step {index + 1}: no accessible text was exposed; OCR fallback is not yet implemented.";
+                }
+            }
+            StatusText.Text = $"Monitor sequence completed ({item.MonitorSteps.Count} step(s)).";
+        }
+        catch (OperationCanceledException) { StatusText.Text = "Monitor sequence cancelled."; }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Monitor sequence failed: {ex.Message}";
+            MessageBox.Show(this, ex.Message, "Monitor sequence", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _monitorCts.Dispose();
+            _monitorCts = null;
+            MonitorStartButton.IsEnabled = true;
+            MonitorStopButton.IsEnabled = false;
+        }
+    }
+
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         if (RecordingsList.SelectedItem is not RecordingItem item)
@@ -650,6 +753,7 @@ public partial class MainWindow : Window
         item.Name = string.IsNullOrWhiteSpace(item.Name) ? "Imported recording" : item.Name;
         item.Events ??= new List<MouseEventData>();
         item.TargetProcessNames ??= new List<string>();
+        item.MonitorSteps ??= new ObservableCollection<MonitorSequenceStep>();
         item.TargetProcessNames = item.TargetProcessNames
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -662,10 +766,12 @@ public partial class MainWindow : Window
         {
             UpdateCount(item);
             UpdateRecordingDetails(item);
+            RefreshMonitorSteps(item);
         }
         else
         {
             RecordingDetailsText.Text = "Select a recording to see its details.";
+            MonitorStepsList.ItemsSource = null;
             UpdateCount();
         }
     }
@@ -745,4 +851,18 @@ public sealed class RecordingItem
     public string Name { get; set; } = "Recording";
     public List<MouseEventData> Events { get; set; } = new();
     public List<string> TargetProcessNames { get; set; } = new();
+    public ObservableCollection<MonitorSequenceStep> MonitorSteps { get; set; } = new();
+}
+
+public sealed class MonitorSequenceStep
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+    public int StableSeconds { get; set; } = 3;
+    public bool WaitForChangeFirst { get; set; }
+    [JsonIgnore]
+    public string Description => $"({X},{Y}) {Width}×{Height} · stable {StableSeconds}s" +
+        (WaitForChangeFirst ? " · wait for change" : "");
 }
