@@ -1040,7 +1040,7 @@ public partial class MainWindow : Window
             "Delete memory permanently deletes the local chat-memory file under LocalAppData\\Au2M8. The model " +
             "is small and intended for basic assistance; it is less capable than larger models.\n\n" +
             "10. Chat context panels: AI Notes are assistant-owned; Your Notes and Hardline Instructions are yours. " +
-            "Each notes panel has an Include checkbox. Add folders and files in panel 04, tick only the sources the AI " +
+            "Each notes panel has an Include checkbox. Add folders in panel 04 and individual files in panel 05; tick only the sources the AI " +
             "should reference, and choose a refresh schedule per source (every message, 1/5/15 minutes, 1 hour, or manual). " +
             "Refresh selected re-reads a manually selected source. Text is read locally with size limits.\n\n" +
             "11. AI desktop actions: choose a permission profile, then explicitly enable the AI action gate. " +
