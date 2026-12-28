@@ -129,13 +129,13 @@ public sealed class MouseRecorder
         return Native.CallNextHookEx(_keyboardHook, code, wParam, lParam);
     }
 
-    public static async Task PlayAsync(IReadOnlyList<MouseEventData> events, Func<bool> keepGoing)
+    public static async Task PlayAsync(IReadOnlyList<MouseEventData> events, Func<bool> keepGoing, CancellationToken cancellationToken = default)
     {
         foreach (var e in events)
         {
-            if (!keepGoing()) break;
-            await Task.Delay((int)Math.Clamp(e.DelayMs, 0, 5000));
-            if (!keepGoing()) break;
+            if (!keepGoing() || cancellationToken.IsCancellationRequested) break;
+            await Task.Delay((int)Math.Clamp(e.DelayMs, 0, 5000), cancellationToken);
+            if (!keepGoing() || cancellationToken.IsCancellationRequested) break;
 
             if (e.Kind is "KeyDown" or "KeyUp")
             {
