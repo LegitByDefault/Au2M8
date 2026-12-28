@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -107,6 +108,7 @@ public partial class MainWindow : Window
         if (_current is not null)
         {
             _current.Events = _recorder.Events.ToList();
+            _current.TargetProcessNames = _recorder.TargetProcessNames.ToList();
             _recordings.Insert(0, _current);
             RecordingsList.SelectedItem = _current;
         }
@@ -254,6 +256,25 @@ public partial class MainWindow : Window
             await Task.Delay(TimeSpan.FromSeconds(3), _playbackCts.Token);
             if (!_playing || _playbackCts.IsCancellationRequested)
                 return false;
+
+            if (item.TargetProcessNames.Count > 0)
+            {
+                var foregroundProcess = GetForegroundProcessName();
+                if (foregroundProcess is null ||
+                    !item.TargetProcessNames.Contains(foregroundProcess, StringComparer.OrdinalIgnoreCase))
+                {
+                    var expected = string.Join(", ", item.TargetProcessNames);
+                    StatusText.Text = $"Playback blocked: activate the recorded target app ({expected}) and try again.";
+                    MessageBox.Show(this,
+                        $"This recording was captured in: {expected}.\n\nThe active application is '{foregroundProcess ?? "unknown"}'. Playback was blocked to avoid sending input to the wrong app. Click OK, then start playback again and switch to the target app during the countdown.",
+                        "Target application mismatch", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return false;
+                }
+            }
+            else
+            {
+                StatusText.Text = "Warning: this older recording has no saved target-app identity; check the active app carefully.";
+            }
 
             StatusText.Text = _hotkeyAvailable
                 ? $"Playing '{item.Name}'. F12 stops immediately."
@@ -492,6 +513,11 @@ public partial class MainWindow : Window
         // JSON can explicitly contain null even when the C# properties are non-nullable.
         item.Name = string.IsNullOrWhiteSpace(item.Name) ? "Imported recording" : item.Name;
         item.Events ??= new List<MouseEventData>();
+        item.TargetProcessNames ??= new List<string>();
+        item.TargetProcessNames = item.TargetProcessNames
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     private void RecordingsList_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -515,8 +541,10 @@ public partial class MainWindow : Window
             "so never use it while entering passwords or private information. F12 is reserved for emergency stop.\n\n" +
             "3. Save and load: select a recording, then use Save recording or Load recording. Files stay in your " +
             "Documents\\Au2M8\\Recordings folder unless you choose another location in Save As.\n\n" +
-            "4. Playback: select a recording and click Play selected. Playback can move the live pointer, click, " +
-            "scroll, and type. Save your work and check the target app first. Keep confirmation mode enabled.\n\n" +
+            "4. Playback: select a recording and click Play selected. New recordings remember the process names " +
+            "they interacted with; after the countdown, playback checks that one of those apps is foreground. " +
+            "If the wrong app is active, playback is blocked. Older recordings have no target identity and need " +
+            "manual checking. Playback can move the live pointer, click, scroll, and type. Keep confirmation on.\n\n" +
             "5. Queue: select recordings and add them to the queue. Set passes from 1 to 100, then click Play queue. " +
             "The queue stops if playback is declined, invalid, interrupted, or fails. F12 or Stop playback cancels it.\n\n" +
             "6. Screen trigger: select an area with the mouse or enter primary-display coordinates. Set how long it " +
@@ -524,10 +552,25 @@ public partial class MainWindow : Window
             "Cancel wait stops monitoring. It samples 256 pixels every 500 ms; it does not perform OCR or understand text.\n\n" +
             "Offline and privacy: Au2M8 is designed to run locally. Recordings are stored on this PC. Keyboard " +
             "recordings may contain sensitive input; review and delete them when no longer needed.\n\n" +
-            "Limitations: window targeting, OCR/text recognition, and an editable multi-step workflow designer are " +
-            "not implemented yet. Screen monitoring is a basic sampled-pixel trigger, not a guarantee that an app " +
+            "Limitations: target protection checks application process names, not exact window titles or individual " +
+            "controls. OCR/text recognition and an editable multi-step workflow designer are not implemented yet. " +
+            "Screen monitoring is a basic sampled-pixel trigger, not a guarantee that an app " +
             "has finished loading or that a particular message appeared.";
         MessageBox.Show(this, help, "Au2M8 Help", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private static string? GetForegroundProcessName()
+    {
+        var hwnd = Native.GetForegroundWindow();
+        Native.GetWindowThreadProcessId(hwnd, out var processId);
+        if (processId == 0) return null;
+        try
+        {
+            using var process = Process.GetProcessById((int)processId);
+            return process.ProcessName;
+        }
+        catch (ArgumentException) { return null; }
+        catch (InvalidOperationException) { return null; }
     }
 
     private static JsonSerializerOptions JsonOptions() => new() { WriteIndented = true };
@@ -537,4 +580,5 @@ public sealed class RecordingItem
 {
     public string Name { get; set; } = "Recording";
     public List<MouseEventData> Events { get; set; } = new();
+    public List<string> TargetProcessNames { get; set; } = new();
 }
