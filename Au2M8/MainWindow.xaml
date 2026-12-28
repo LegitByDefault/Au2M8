@@ -84,6 +84,15 @@
             <Button x:Name="MonitorStopButton" Content="Cancel wait" Click="MonitorStop_Click" IsEnabled="False"/>
           </WrapPanel>
           <TextBlock Text="Drag on the screen to choose an area, or enter coordinates manually. This samples 256 pixels every 0.5 seconds; it does not read text or understand meaning. If change-first is enabled, the wait can continue indefinitely until a change occurs. Use Cancel wait to stop it." Foreground="#5E7482" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,8"/>
+          <TextBlock Text="SAVED MONITOR SEQUENCE (SELECTED RECORDING)" FontWeight="Bold" FontSize="11" Margin="0,8,0,4"/>
+          <ListBox x:Name="MonitorStepsList" Height="76" MinHeight="54" DisplayMemberPath="Description" BorderBrush="#D7E6EF"/>
+          <WrapPanel Margin="0,5,0,8">
+            <Button Content="Add current area" Click="AddMonitorStep_Click"/>
+            <Button Content="Remove step" Click="RemoveMonitorStep_Click"/>
+            <Button Content="Clear steps" Click="ClearMonitorSteps_Click"/>
+            <Button Content="Run sequence" Click="RunMonitorSequence_Click" Background="#DCEEFF"/>
+          </WrapPanel>
+          <TextBlock Text="Steps run in order. Each waits for its saved area to change (if selected) and become stable, then performs the configured text transfer." FontSize="10" Foreground="#5E7482" TextWrapping="Wrap" Margin="0,0,0,8"/>
           <Separator Margin="0,8,0,10"/>
           <TextBlock Text="SCREEN TEXT RECOGNITION &amp; TRANSFER" FontWeight="Bold" FontSize="12" Margin="0,0,0,6"/>
           <TextBlock Text="Read accessible text from the selected rectangle and inspect nested scrollable controls. The reader does not use the clipboard." TextWrapping="Wrap" FontSize="11" Foreground="#5E7482" Margin="0,0,0,6"/>
