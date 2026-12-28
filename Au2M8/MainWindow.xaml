@@ -202,7 +202,7 @@
               </GroupBox>
               <GroupBox Header="05 · INCLUDED FILES">
                 <StackPanel Margin="6">
-                  <TextBlock Text="Select text, Word, PowerPoint or Excel files. Each file has its own checkbox and refresh schedule." FontSize="10" Foreground="#526D7C" TextWrapping="Wrap"/>
+                  <TextBlock Text="Select text/code files or Word (.docx), PowerPoint (.pptx), and Excel (.xlsx) files. Each file has its own checkbox and refresh schedule." FontSize="10" Foreground="#526D7C" TextWrapping="Wrap"/>
                   <WrapPanel Margin="0,5,0,5">
                     <Button Content="Add files…" Click="AddChatFiles_Click"/>
                     <Button Content="Refresh selected" Click="RefreshChatReference_Click"/>
