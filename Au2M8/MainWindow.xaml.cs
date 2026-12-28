@@ -414,13 +414,21 @@ public partial class MainWindow : Window
             if (AutoTransferTextWhenStableCheck.IsChecked == true)
             {
                 var textResult = await ScreenTextReader.ReadAccessibleTextAsync(x, y, width, height, _monitorCts.Token);
-                RecognizedTextBox.Text = textResult.Text;
-                _recognizedScreenText = textResult.Text;
-                TextReadCoverageText.Text = textResult.CoverageNote;
-                if (!string.IsNullOrWhiteSpace(textResult.Text))
+                var recognizedText = textResult.Text;
+                var coverage = textResult.CoverageNote;
+                if (string.IsNullOrWhiteSpace(recognizedText))
+                {
+                    var ocrResult = await ScreenOcrReader.ReadScreenRegionAsync(x, y, width, height, _monitorCts.Token);
+                    recognizedText = ocrResult.Text;
+                    coverage += " " + ocrResult.CoverageNote;
+                }
+                RecognizedTextBox.Text = recognizedText;
+                _recognizedScreenText = recognizedText;
+                TextReadCoverageText.Text = coverage;
+                if (!string.IsNullOrWhiteSpace(recognizedText))
                     TransferRecognizedText();
                 else
-                    StatusText.Text = "Region became stable, but no accessible text was exposed. OCR fallback is not implemented yet.";
+                    StatusText.Text = "Region became stable, but neither UI Automation nor Windows OCR returned text. " + coverage;
             }
             if (PlayQueueAfterStableCheck.IsChecked == true)
                 await PlayQueueAsync();
@@ -456,12 +464,21 @@ public partial class MainWindow : Window
         ReadScreenTextButton.IsEnabled = false;
         try
         {
-            StatusText.Text = "Reading accessible text and inspecting scrollable regions locally…";
+            StatusText.Text = "Reading accessible controls locally…";
             var result = await ScreenTextReader.ReadAccessibleTextAsync(x, y, width, height);
-            RecognizedTextBox.Text = result.Text;
-            _recognizedScreenText = result.Text;
-            TextReadCoverageText.Text = result.CoverageNote;
-            StatusText.Text = $"Screen text scan complete. Inspected {result.ElementsInspected} accessible controls.";
+            var recognizedText = result.Text;
+            var coverage = result.CoverageNote;
+            if (string.IsNullOrWhiteSpace(recognizedText))
+            {
+                StatusText.Text = "No accessible text found. Trying Windows offline OCR…";
+                var ocrResult = await ScreenOcrReader.ReadScreenRegionAsync(x, y, width, height);
+                recognizedText = ocrResult.Text;
+                coverage += " " + ocrResult.CoverageNote;
+            }
+            RecognizedTextBox.Text = recognizedText;
+            _recognizedScreenText = recognizedText;
+            TextReadCoverageText.Text = coverage;
+            StatusText.Text = $"Screen text scan complete. Inspected {result.ElementsInspected} accessible controls; {recognizedText.Length:N0} character(s) recognized.";
         }
         catch (Exception ex)
         {
@@ -825,8 +842,10 @@ public partial class MainWindow : Window
             "input without using the clipboard.\n\n" +
             "Offline and privacy: Au2M8 is designed to run locally. Recordings are stored on this PC. Keyboard " +
             "recordings may contain sensitive input; review and delete them when no longer needed.\n\n" +
-            "Limitations: accessible text depends on what each app exposes to Windows UI Automation. OCR fallback " +
-            "for graphics-only or inaccessible text is not implemented yet. Scroll inspection is best-effort and " +
+            "Limitations: accessible text depends on what each app exposes to Windows UI Automation. If no " +
+            "accessible text is found, the MSIX-installed build tries Windows offline OCR using an installed " +
+            "Windows OCR language pack; the portable ZIP does not have package identity and may not support OCR. " +
+            "Scroll inspection is best-effort and " +
             "cannot guarantee every hidden item is exposed. Destination transfer requires the intended input field " +
             "to remain focused. Target protection checks process names, not exact controls or window titles.";
         MessageBox.Show(this, help, "Au2M8 Help", MessageBoxButton.OK, MessageBoxImage.Information);
