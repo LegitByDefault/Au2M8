@@ -7,7 +7,7 @@ namespace Au2M8;
 /// <summary>
 /// Narrow execution boundary for future AI-issued actions. Every method re-reads
 /// the active profile through AiPermissionBroker immediately before acting.
-/// This class is intentionally not exposed to the language model as a tool yet.
+/// All model-issued actions are routed through this class.
 /// </summary>
 public static class AiActionExecutor
 {
@@ -45,6 +45,14 @@ public static class AiActionExecutor
             var ocr = await ScreenOcrReader.ReadScreenRegionAsync(x, y, width, height, cancellationToken);
             result = result with { Text = ocr.Text, CoverageNote = result.CoverageNote + " " + ocr.CoverageNote };
         }
+        var elementCoordinates = result.Regions
+            .Where(region => !string.IsNullOrWhiteSpace(region.Text) && !region.Bounds.IsEmpty)
+            .Take(100)
+            .Select(region =>
+                $"[{region.ControlType}] {region.Name}: center=({region.Bounds.Left + region.Bounds.Width / 2:0},{region.Bounds.Top + region.Bounds.Height / 2:0}), bounds=({region.Bounds.Left:0},{region.Bounds.Top:0},{region.Bounds.Width:0},{region.Bounds.Height:0})");
+        var coordinateText = string.Join(Environment.NewLine, elementCoordinates);
+        if (!string.IsNullOrWhiteSpace(coordinateText))
+            result = result with { Text = result.Text + Environment.NewLine + Environment.NewLine + "ACCESSIBLE ELEMENT COORDINATES (screen pixels):" + Environment.NewLine + coordinateText };
         Audit("ReadScreen", "Completed", $"Read selected region ({x},{y},{width},{height}).");
         return result;
     }
