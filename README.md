@@ -45,3 +45,15 @@ This is an initial source foundation, not a finished installer. OCR/text recogni
 ## Automated Windows build
 
 Every push to `main` starts a Windows CI build. The workflow compiles the WPF project and publishes a self-contained x64 build as a GitHub Actions artifact. This gives us a real Windows compile check; it does not replace interactive testing of mouse/keyboard hooks on a user's desktop.
+
+
+## Windows app icon
+
+The sky-blue Au2M8 icon is generated locally by the checked-in PowerShell script using Windows' built-in System.Drawing APIs. Before building locally, run:
+
+~~~powershell
+.\Au2M8\make-icon.ps1
+dotnet build .\Au2M8\Au2M8.csproj -c Release
+~~~
+
+The Windows Actions workflow generates the icon before build and publish, embedding it in the executable without a NuGet dependency or an online asset fetch.
