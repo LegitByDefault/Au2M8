@@ -59,7 +59,19 @@ public static class ScreenTextReader
                 var name = element.Current.Name ?? "";
                 var text = ReadText(element);
                 var scroll = ReadScrollDescription(element);
-                if (string.IsNullOrWhiteSpace(text) && scroll is null) continue;
+                if (scroll is not null)
+                {
+                    // UIA text providers often expose only the visible viewport. Walk each
+                    // independently scrollable control and restore its original position.
+                    foreach (var viewportText in ReadScrollableViewports(element, cancellationToken))
+                    {
+                        if (string.IsNullOrWhiteSpace(viewportText.Text)) continue;
+                        var key = $"{controlType}|{name}|{viewportText.Text}";
+                        if (seen.Add(key))
+                            found.Add(new ScreenTextRegion(controlType, name, bounds,
+                                viewportText.Text, $"{scroll}; inspected viewport {viewportText.Position}"));
+                    }
+                }
 
                 if (!string.IsNullOrWhiteSpace(text))
                 {
@@ -67,7 +79,7 @@ public static class ScreenTextReader
                     if (seen.Add(key))
                         found.Add(new ScreenTextRegion(controlType, name, bounds, text, scroll));
                 }
-                else if (scroll is not null)
+                else if (scroll is not null && found.All(item => item.Name != name || item.ControlType != controlType))
                 {
                     found.Add(new ScreenTextRegion(controlType, name, bounds, "", scroll));
                 }
@@ -126,6 +138,56 @@ public static class ScreenTextReader
         catch (InvalidOperationException) { }
 
         return string.Join(Environment.NewLine, pieces);
+    }
+
+    private static IEnumerable<(string Text, string Position)> ReadScrollableViewports(
+        AutomationElement element, CancellationToken cancellationToken)
+    {
+        ScrollPattern? scroll;
+        double originalVertical;
+        double originalHorizontal;
+        try
+        {
+            if (!element.TryGetCurrentPattern(ScrollPattern.Pattern, out var pattern) ||
+                pattern is not ScrollPattern found) yield break;
+            scroll = found;
+            var initial = scroll.Current;
+            originalVertical = initial.VerticalScrollPercent;
+            originalHorizontal = initial.HorizontalScrollPercent;
+            var verticalPositions = initial.VerticallyScrollable
+                ? new[] { 0d, 25d, 50d, 75d, 100d }
+                : new[] { ScrollPattern.NoScroll };
+            var horizontalPositions = initial.HorizontallyScrollable
+                ? new[] { 0d, 25d, 50d, 75d, 100d }
+                : new[] { ScrollPattern.NoScroll };
+
+            try
+            {
+                foreach (var vertical in verticalPositions)
+                foreach (var horizontal in horizontalPositions)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    try
+                    {
+                        scroll.SetScrollPercent(horizontal, vertical);
+                        Thread.Sleep(80);
+                        var text = ReadText(element);
+                        if (!string.IsNullOrWhiteSpace(text))
+                            yield return (text, $"H={horizontal:F0}%, V={vertical:F0}%");
+                    }
+                    catch (ElementNotAvailableException) { yield break; }
+                    catch (InvalidOperationException) { }
+                }
+            }
+            finally
+            {
+                try { scroll.SetScrollPercent(originalHorizontal, originalVertical); }
+                catch (ElementNotAvailableException) { }
+                catch (InvalidOperationException) { }
+            }
+        }
+        catch (ElementNotAvailableException) { yield break; }
+        catch (InvalidOperationException) { yield break; }
     }
 
     private static string? ReadScrollDescription(AutomationElement element)
