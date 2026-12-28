@@ -145,7 +145,7 @@
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <StackPanel Margin="0,0,14,0" VerticalAlignment="Center">
             <TextBlock Text="AI MASTER SWITCH" FontWeight="Bold" FontSize="10" Foreground="#173B52" HorizontalAlignment="Center"/>
-            <ToggleButton x:Name="AiMasterSwitch" Content="AI SYSTEM: ON" IsChecked="True"
+            <ToggleButton x:Name="AiMasterSwitch" Content="AI SYSTEM: OFF" IsChecked="False"
                           Style="{StaticResource AiMasterSwitchStyle}" Checked="AiMasterSwitch_Changed"
                           Unchecked="AiMasterSwitch_Changed" ToolTip="Turns local AI chat and AI-initiated actions on or off. Does not affect recording or playback."/>
           </StackPanel>
