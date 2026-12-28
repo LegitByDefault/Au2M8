@@ -1,0 +1,68 @@
+<Window x:Class="Au2M8.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Au2M8" Height="690" Width="920" MinHeight="620" MinWidth="820"
+        WindowStartupLocation="CenterScreen" Background="#F4F9FC"
+        Foreground="#142B3A">
+  <Grid Margin="22">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <Border Grid.Row="0" Background="#63BDF2" CornerRadius="16" Padding="18" Margin="0,0,0,16">
+      <DockPanel>
+        <StackPanel>
+          <TextBlock Text="Au2M8" FontSize="30" FontWeight="Bold" Foreground="#102C40"/>
+          <TextBlock Text="Local automation. Your recordings stay on this PC." FontSize="13" Foreground="#173B52"/>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Right" Text="OFFLINE MODE" VerticalAlignment="Center"
+                   FontWeight="Bold" Foreground="#102C40" Margin="20,0,4,0"/>
+      </DockPanel>
+    </Border>
+    <WrapPanel Grid.Row="1" Margin="0,0,0,14">
+      <Button x:Name="RecordButton" Content="●  Record" Background="#D9F5E6" Click="Record_Click"/>
+      <Button x:Name="StopButton" Content="■  Stop" Click="Stop_Click" IsEnabled="False"/>
+      <Button x:Name="PlayButton" Content="▶  Play selected" Background="#DCEEFF" Click="Play_Click"/>
+      <Button Content="＋  Add to queue" Click="QueueAdd_Click"/>
+      <Button Content="Play queue" Click="QueuePlay_Click"/>
+      <Button Content="Save recording" Click="Save_Click"/>
+      <Button Content="Load recording" Click="Load_Click"/>
+    </WrapPanel>
+    <Grid Grid.Row="2">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="1.1*"/>
+        <ColumnDefinition Width="14"/>
+        <ColumnDefinition Width="0.9*"/>
+      </Grid.ColumnDefinitions>
+      <Border Grid.Column="0" Background="White" BorderBrush="#D7E6EF" BorderThickness="1" CornerRadius="12" Padding="14">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="RECORDINGS" FontWeight="Bold" FontSize="13" Margin="2,0,0,10"/>
+          <ListBox x:Name="RecordingsList" BorderThickness="0" Background="Transparent"
+                   SelectionChanged="RecordingsList_SelectionChanged"
+                   DisplayMemberPath="Name"/>
+        </DockPanel>
+      </Border>
+      <Border Grid.Column="2" Background="White" BorderBrush="#D7E6EF" BorderThickness="1" CornerRadius="12" Padding="16">
+        <StackPanel>
+          <TextBlock Text="SMART ACTIONS" FontWeight="Bold" FontSize="13" Margin="0,0,0,12"/>
+          <TextBlock Text="The next layer adds local screen monitoring and condition-based actions." TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <CheckBox x:Name="SafeModeCheck" Content="Safety mode (recommended)" IsChecked="True" Margin="0,4,0,10"/>
+          <TextBlock Text="Monitor target" FontWeight="SemiBold"/>
+          <TextBlock Text="Window / screen region selection is planned for the next implementation step." Foreground="#5E7482" TextWrapping="Wrap" Margin="0,4,0,12"/>
+          <Separator Margin="0,6,0,12"/>
+          <TextBlock Text="CURRENT BUILD" FontWeight="Bold" FontSize="12"/>
+          <TextBlock Text="Mouse recording and playback foundation" TextWrapping="Wrap" Margin="0,4,0,0"/>
+          <TextBlock Text="F12 = emergency stop during playback" Foreground="#426579" Margin="0,8,0,0"/>
+        </StackPanel>
+      </Border>
+    </Grid>
+    <Border Grid.Row="3" Background="#E8F3F9" CornerRadius="10" Padding="12" Margin="0,14,0,0">
+      <DockPanel>
+        <TextBlock x:Name="StatusText" Text="Ready. No network features are included." VerticalAlignment="Center"/>
+        <TextBlock x:Name="CountText" DockPanel.Dock="Right" Text="0 events" Foreground="#526D7C"/>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>
