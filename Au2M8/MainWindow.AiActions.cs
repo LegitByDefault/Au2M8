@@ -60,7 +60,7 @@ public partial class MainWindow
             ApproveAiActionAsync, cancellationToken);
         return string.IsNullOrWhiteSpace(result.Text)
             ? "[Screen read completed, but no accessible text or OCR text was detected. " + result.CoverageNote + "]"
-            : "[Screen text read locally:\n" + result.Text[..Math.Min(result.Text.Length, 12000)] + "]";
+            : "[Screen text read locally:\n" + result.Text[..Math.Min(result.Text.Length, 5000)] + "]";
     }
 
     private async Task<string> ExecuteMouseMoveDirectiveAsync(JsonElement root, CancellationToken cancellationToken)
