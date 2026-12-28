@@ -61,6 +61,7 @@ public partial class MainWindow : Window
             _chatReferenceTimer?.Stop();
             SaveChatContext();
             _recorder.Stop();
+            LocalAiChat.Shutdown();
             Native.UnregisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId);
             Native.UnregisterHotKey(new WindowInteropHelper(this).Handle, EmergencyStopHotkeyId);
         };
