@@ -23,7 +23,7 @@ Au2M8 is a Windows desktop automation app designed to run locally.
 - Local JSON save/load with a Save As dialog, overwrite confirmation, and visible error handling.
 - Visible playback queue with add, remove-selected, and clear controls; queue edits are applied to the next run while an active run uses a fixed snapshot.
 - Playback queue with a user-selected repeat count (1–100 passes) and a stop control.
-- F12 emergency stop during playback.
+- F12 stops playback only; Ctrl+Alt+Esc is the global AI/playback emergency stop.
 - Local screen-region monitoring using sampled pixels on the primary display, with optional wait-for-change followed by wait-until-stable behavior.
 - Windows UI Automation text reading for accessible controls inside the selected screen rectangle. The reader records control types and names, detects independently scrollable controls, samples vertical/horizontal scroll positions, and attempts to restore each control's original scroll position.
 - Clipboard-free Unicode text transfer to a selected destination application. The user selects the destination by switching to it during a short capture countdown; its intended input field must be focused.
