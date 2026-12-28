@@ -48,12 +48,14 @@
         <StackPanel>
           <TextBlock Text="SMART ACTIONS" FontWeight="Bold" FontSize="13" Margin="0,0,0,12"/>
           <TextBlock Text="The next layer adds local screen monitoring and condition-based actions." TextWrapping="Wrap" Margin="0,0,0,12"/>
-          <CheckBox x:Name="SafeModeCheck" Content="Safety mode (recommended)" IsChecked="True" Margin="0,4,0,10"/>
+          <CheckBox x:Name="SafeModeCheck" Content="Confirm before playback (recommended)" IsChecked="True" Margin="0,4,0,10"/>
+          <CheckBox x:Name="RecordKeyboardCheck" Content="Record keyboard input (opt-in)" IsChecked="False" Margin="0,2,0,6"/>
+          <TextBlock Text="Keyboard recording captures typed keys in other apps, including passwords. Leave off unless needed." Foreground="#8A4B20" TextWrapping="Wrap" Margin="0,0,0,12"/>
           <TextBlock Text="Monitor target" FontWeight="SemiBold"/>
           <TextBlock Text="Window / screen region selection is planned for the next implementation step." Foreground="#5E7482" TextWrapping="Wrap" Margin="0,4,0,12"/>
           <Separator Margin="0,6,0,12"/>
           <TextBlock Text="CURRENT BUILD" FontWeight="Bold" FontSize="12"/>
-          <TextBlock Text="Mouse recording and playback foundation" TextWrapping="Wrap" Margin="0,4,0,0"/>
+          <TextBlock Text="Mouse + optional keyboard recording and playback" TextWrapping="Wrap" Margin="0,4,0,0"/>
           <TextBlock Text="F12 = emergency stop during playback" Foreground="#426579" Margin="0,8,0,0"/>
         </StackPanel>
       </Border>
