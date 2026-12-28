@@ -74,6 +74,9 @@ jobs:
             $global:LASTEXITCODE = 0
           }
 
+          # Use an absolute model path because the server starts with Runtime as its working directory.
+          $model = (Resolve-Path $model).Path
+
           # Exercise the exact persistent HTTP server/API used by LocalAiChat.
           $serverExe = Join-Path $runtime 'llama-server.exe'
           $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
