@@ -13,6 +13,8 @@ public partial class MainWindow : Window
     private readonly MouseRecorder _recorder = new();
     private RecordingItem? _current;
     private bool _playing;
+    private bool _queuePlaying;
+    private bool _queueStopRequested;
     private CancellationTokenSource? _playbackCts;
     private CancellationTokenSource? _monitorCts;
     private HwndSource? _source;
@@ -103,10 +105,23 @@ public partial class MainWindow : Window
 
     private async void QueuePlay_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var item in _queue.ToArray())
+        if (_queuePlaying) return;
+        _queuePlaying = true;
+        _queueStopRequested = false;
+        try
         {
-            if (!_playing) await PlayRecording(item);
-            else break;
+            foreach (var item in _queue.ToArray())
+            {
+                if (_queueStopRequested) break;
+                await PlayRecording(item);
+                if (_queueStopRequested) break;
+            }
+            if (_queueStopRequested) StatusText.Text = "Playback queue stopped.";
+        }
+        finally
+        {
+            _queuePlaying = false;
+            _queueStopRequested = false;
         }
     }
 
@@ -144,6 +159,7 @@ public partial class MainWindow : Window
 
     private void StopPlayback()
     {
+        _queueStopRequested = true;
         _playing = false;
         _playbackCts?.Cancel();
     }
