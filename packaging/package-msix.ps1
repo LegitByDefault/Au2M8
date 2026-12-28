@@ -113,47 +113,68 @@ $certificatePath = Join-Path $here 'Au2M8.cer'
 $package = Join-Path $here 'Au2M8.msix'
 $bundleRoot = Split-Path -Parent $here
 $portable = Join-Path $bundleRoot 'Portable'
-$localRoot = Join-Path $env:LOCALAPPDATA 'Au2M8'
-$principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
-if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
-    Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $arguments -Wait
-    exit
-}
 $certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
 Write-Host "This will trust the Au2M8 development signing certificate in Local Machine\Trusted People."
 Write-Host "Subject: $($certificate.Subject)"
 Write-Host "Thumbprint: $($certificate.Thumbprint)"
-$confirmation = Read-Host 'Only continue if this certificate came with the Au2M8 bundle you intended to install. Type TRUST to proceed'
+$confirmation = Read-Host 'Only continue if this certificate came with the Au2M8 bundle you intended. Type TRUST to proceed'
 if ($confirmation -cne 'TRUST') { throw 'Certificate trust was not approved; no package was installed.' }
-Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
+
+$trustScript = Join-Path $here 'Trust-Au2M8-Certificate.ps1'
+$trustArguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $trustScript + '" -CertificatePath "' + $certificatePath + '"'
+$trustProcess = Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $trustArguments -Wait -PassThru
+if ($trustProcess.ExitCode -ne 0) { throw 'Windows did not trust the Au2M8 signing certificate; the app was not installed.' }
+
+$localRoot = Join-Path $env:LOCALAPPDATA 'Au2M8'
 New-Item -ItemType Directory -Force -Path (Join-Path $localRoot 'Runtime'), (Join-Path $localRoot 'Models') | Out-Null
 Copy-Item (Join-Path $portable 'Runtime\*') (Join-Path $localRoot 'Runtime') -Recurse -Force
 Copy-Item (Join-Path $portable 'Models\*') (Join-Path $localRoot 'Models') -Recurse -Force
 Add-AppxPackage -Path $package
-Write-Host 'Au2M8 is installed. Launch it from the Windows Start menu.'
+Write-Host 'Au2M8 is installed for your Windows account. Launch it from the Start menu.'
 '@
 Set-Content -Path (Join-Path $installer 'Install-Au2M8.ps1') -Value $install -Encoding UTF8
+
+$trustCertificate = @'
+param([Parameter(Mandatory = $true)][string]$CertificatePath)
+$ErrorActionPreference = 'Stop'
+$principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw 'Administrator rights are required to trust the package certificate.'
+}
+Import-Certificate -FilePath $CertificatePath -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
+'@
+Set-Content -Path (Join-Path $installer 'Trust-Au2M8-Certificate.ps1') -Value $trustCertificate -Encoding UTF8
 
 $uninstall = @'
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $certificatePath = Join-Path $here 'Au2M8.cer'
-$principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
-if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
-    Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $arguments -Wait
-    exit
-}
 Get-AppxPackage -Name 'LegitByDefault.Au2M8' | Remove-AppxPackage
 $localRoot = Join-Path $env:LOCALAPPDATA 'Au2M8'
 Remove-Item -Path (Join-Path $localRoot 'Runtime') -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item -Path (Join-Path $localRoot 'Models') -Recurse -Force -ErrorAction SilentlyContinue
-$certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
-Remove-Item -Path "Cert:\LocalMachine\TrustedPeople\$($certificate.Thumbprint)" -ErrorAction SilentlyContinue
-Write-Host 'Au2M8 has been uninstalled. Your Documents\Au2M8 recordings were not deleted.'
+$confirmation = Read-Host 'Remove the Au2M8 development signing certificate from this PC? Type REMOVE to proceed'
+if ($confirmation -ceq 'REMOVE') {
+    $removeScript = Join-Path $here 'Remove-Au2M8-Certificate.ps1'
+    $removeArguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $removeScript + '" -CertificatePath "' + $certificatePath + '"'
+    $removeProcess = Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $removeArguments -Wait -PassThru
+    if ($removeProcess.ExitCode -ne 0) { Write-Warning 'The app was removed, but Windows did not remove the development certificate.' }
+}
+Write-Host 'Au2M8 has been uninstalled. Your Documents\Au2M8 recordings and saved chat memory were not deleted.'
 '@
 Set-Content -Path (Join-Path $installer 'Uninstall-Au2M8.ps1') -Value $uninstall -Encoding UTF8
+
+$removeCertificate = @'
+param([Parameter(Mandatory = $true)][string]$CertificatePath)
+$ErrorActionPreference = 'Stop'
+$principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw 'Administrator rights are required to remove the package certificate.'
+}
+$certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new($CertificatePath)
+Remove-Item -Path "Cert:\LocalMachine\TrustedPeople\$($certificate.Thumbprint)" -ErrorAction SilentlyContinue
+'@
+Set-Content -Path (Join-Path $installer 'Remove-Au2M8-Certificate.ps1') -Value $removeCertificate -Encoding UTF8
 
 $readme = @'
 Au2M8 Windows build
