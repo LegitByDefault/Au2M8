@@ -95,8 +95,8 @@
           <TextBlock Text="Steps run in order. Each waits for its saved area to change (if selected) and become stable, then performs the configured text transfer." FontSize="10" Foreground="#5E7482" TextWrapping="Wrap" Margin="0,0,0,8"/>
           <Separator Margin="0,8,0,10"/>
           <TextBlock Text="SCREEN TEXT RECOGNITION &amp; TRANSFER" FontWeight="Bold" FontSize="12" Margin="0,0,0,6"/>
-          <TextBlock Text="Read accessible text from the selected rectangle and inspect nested scrollable controls. The reader does not use the clipboard." TextWrapping="Wrap" FontSize="11" Foreground="#5E7482" Margin="0,0,0,6"/>
-          <Button x:Name="ReadScreenTextButton" Content="Read text in selected area" Click="ReadScreenText_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+          <TextBlock Text="Read Windows accessibility text first, then try local Windows OCR if needed. No cloud service or clipboard is used." TextWrapping="Wrap" FontSize="11" Foreground="#5E7482" Margin="0,0,0,6"/>
+          <Button x:Name="ReadScreenTextButton" Content="Read text + offline OCR" Click="ReadScreenText_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
           <Button x:Name="ChooseTextDestinationButton" Content="Choose destination app (3-second switch)" Click="ChooseTextDestination_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
           <TextBlock x:Name="TextDestinationStatus" Text="Destination: not selected" FontSize="11" Foreground="#426579" TextWrapping="Wrap" Margin="0,0,0,6"/>
           <CheckBox x:Name="AutoTransferTextWhenStableCheck" Content="Automatically transfer when source becomes stable" IsChecked="True" Margin="0,2,0,6"/>
