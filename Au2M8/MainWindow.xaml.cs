@@ -814,7 +814,10 @@ public partial class MainWindow : Window
             "6. Screen trigger: select an area with the mouse or enter primary-display coordinates. Set how long it " +
             "must remain unchanged. Optionally wait for a sampled change first. Cancel wait stops monitoring. " +
             "It samples 256 pixels every 500 ms.\n\n" +
-            "7. Text reading and transfer: Read text in the selected area to inspect Windows accessibility controls. " +
+            "7. Monitor sequences: select a recording, choose a screen area and stable duration, then click Add " +
+            "current area. Repeat for as many areas as needed. Run sequence checks each saved area in order. " +
+            "Sequences are stored with the recording.\n\n" +
+            "8. Text reading and transfer: Read text in the selected area to inspect Windows accessibility controls. " +
             "Scrollable controls are inspected at multiple vertical/horizontal positions and their original scroll " +
             "positions are restored when possible. Choose a destination app by switching to it during the capture " +
             "countdown and leave its intended input field focused. Automatic transfer after stability is enabled by " +
