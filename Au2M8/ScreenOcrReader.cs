@@ -76,7 +76,7 @@ public static class ScreenOcrReader
         }
 
         stream.Seek(0);
-        var decoder = await BitmapDecoder.CreateAsync(stream);
+        var decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
         using var softwareBitmap = await decoder.GetSoftwareBitmapAsync(
             BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
         cancellationToken.ThrowIfCancellationRequested();
@@ -110,7 +110,7 @@ public static class ScreenOcrReader
             var source = Imaging.CreateBitmapSourceFromHBitmap(bitmap, 0, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
             source.Freeze();
             var encoder = new BmpBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(source));
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(source));
             using var output = new MemoryStream();
             encoder.Save(output);
             return output.ToArray();
