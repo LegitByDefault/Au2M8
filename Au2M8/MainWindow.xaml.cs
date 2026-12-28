@@ -24,7 +24,7 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _monitorCts;
     private CancellationTokenSource? _chatCts;
     private bool _chatRunning;
-    private bool _aiEnabled = true;
+    private bool _aiEnabled = false;
     private readonly List<LocalChatMessage> _chatMessages = new();
     private readonly List<LocalChatMessage> _savedChatMemory = new();
     private static readonly string ChatMemoryFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Au2M8");
@@ -92,6 +92,10 @@ public partial class MainWindow : Window
         _hotkeyAvailable = Native.RegisterHotKey(windowHandle, HotkeyId, 0, 0x7B);
         _emergencyStopHotkeyAvailable = Native.RegisterHotKey(windowHandle, EmergencyStopHotkeyId, ModControl | ModAlt, 0x1B);
         DeveloperDiagnosticsCheck.IsChecked = DeveloperDiagnostics.Enabled;
+        SendChatButton.IsEnabled = _aiEnabled;
+        StopChatButton.IsEnabled = false;
+        if (!_aiEnabled)
+            ChatMemoryStatusText.Text = "AI is off by default. Recording and playback are available independently. Turn on the AI master switch to use local chat.";
         if (!_emergencyStopHotkeyAvailable)
             StatusText.Text = "WARNING: Ctrl+Alt+Esc emergency stop could not be registered. Use Revoke AI actions and Stop playback; close conflicting hotkey apps.";
         else if (!_hotkeyAvailable)
