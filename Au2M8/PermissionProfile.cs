@@ -86,7 +86,7 @@ public static class PermissionProfileStore
     {
         var restricted = new PermissionProfile
         {
-            Name = "Restricted", Description = "Read-only assistance. No desktop input or file changes.",
+            Name = "Restricted", Description = "No screen, desktop input, file, drive, or system access.",
             IsBuiltIn = true,
             RequireApprovalForDestructiveActions = true
         };
