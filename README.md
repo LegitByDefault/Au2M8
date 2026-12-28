@@ -15,6 +15,7 @@ Au2M8 is a Windows desktop automation app designed to run locally.
 - Global mouse recording: movement, left/right/middle clicks, and wheel.
 - Optional keyboard recording (off by default); when enabled it records keys in other applications, so do not record passwords or other sensitive input.
 - Playback confirmation in safety mode; F12 emergency stop, with automatic release of held keys/buttons if playback is interrupted.
+- Playback validates loaded recording event types, key codes, pointer coordinates, delays, and event count before sending live input.
 - Playback of selected recordings.
 - Local JSON save/load.
 - Simple playback queue.
