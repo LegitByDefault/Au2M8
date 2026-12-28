@@ -152,9 +152,10 @@ public partial class MainWindow
 
     private void RefreshChatReference_Click(object sender, System.Windows.RoutedEventArgs e)
     {
-        if (ChatReferencesList.SelectedItem is not ChatReferenceItem selected)
+        var selected = GetSelectedChatReference();
+        if (selected is null)
         {
-            ChatContextStatusText.Text = "Select a reference source to refresh.";
+            ChatContextStatusText.Text = "Select a folder or file reference to refresh.";
             return;
         }
         RefreshOneChatReference(selected);
@@ -163,16 +164,23 @@ public partial class MainWindow
 
     private void RemoveChatReference_Click(object sender, System.Windows.RoutedEventArgs e)
     {
-        if (ChatReferencesList.SelectedItem is not ChatReferenceItem selected) return;
+        var selected = GetSelectedChatReference();
+        if (selected is null) return;
         _chatContext.References.Remove(selected);
         RefreshChatReferences();
         SaveChatContext();
     }
 
+    private ChatReferenceItem? GetSelectedChatReference() =>
+        ChatFolderReferencesList.SelectedItem as ChatReferenceItem ??
+        ChatFileReferencesList.SelectedItem as ChatReferenceItem;
+
     private void RefreshChatReferences()
     {
-        ChatReferencesList.ItemsSource = null;
-        ChatReferencesList.ItemsSource = _chatContext.References;
+        ChatFolderReferencesList.ItemsSource = null;
+        ChatFileReferencesList.ItemsSource = null;
+        ChatFolderReferencesList.ItemsSource = _chatContext.References.Where(r => r.IsFolder).ToList();
+        ChatFileReferencesList.ItemsSource = _chatContext.References.Where(r => !r.IsFolder).ToList();
     }
 
     private static TimeSpan? GetRefreshInterval(string value) => value switch
