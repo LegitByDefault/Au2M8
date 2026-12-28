@@ -19,6 +19,7 @@ Au2M8 is a Windows desktop automation app designed to run locally.
 - Playback preserves recorded pauses up to five minutes; longer or invalid delays are rejected during recording validation.
 - Playback of selected recordings.
 - Local JSON save/load.
+- Visible playback queue with add, remove-selected, and clear controls; queue edits are applied to the next run while an active run uses a fixed snapshot.
 - Playback queue with a user-selected repeat count (1–100 passes) and a stop control.
 - F12 emergency stop during playback.
 - Local screen-region stability monitoring using sampled pixels on the primary display.
