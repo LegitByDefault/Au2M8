@@ -1036,6 +1036,15 @@ public partial class MainWindow : Window
             "llama.cpp; Stop cancels generation. Clear chat clears the visible session but keeps saved memory. " +
             "Delete memory permanently deletes the local chat-memory file under LocalAppData\\Au2M8. The model " +
             "is small and intended for basic assistance; it is less capable than larger models.\n\n" +
+            "10. Chat context panels: AI Notes are assistant-owned; Your Notes and Hardline Instructions are yours. " +
+            "Each notes panel has an Include checkbox. Add folders and files in panel 04, tick only the sources the AI " +
+            "should reference, and choose a refresh schedule per source (every message, 1/5/15 minutes, 1 hour, or manual). " +
+            "Refresh selected re-reads a manually selected source. Text is read locally with size limits.\n\n" +
+            "11. AI desktop actions: choose a permission profile, then explicitly enable the AI action gate. " +
+            "The local model can request screen reading, mouse movement/clicks, and keyboard text only. Each request " +
+            "is checked against the active profile. Revoke AI actions locks the gate immediately; it starts locked " +
+            "after every app launch. Arbitrary scripts, shell commands, deletion, and file writes are not available " +
+            "to the chat model.\n\n" +
             "Offline and privacy: Au2M8 is designed to run locally. Recordings are stored on this PC. Chat memory " +
             "is stored as plain text under LocalAppData\\Au2M8; do not enter passwords. The local model does not connect to a network or cloud service. Keyboard " +
             "recordings may contain sensitive input; review and delete them when no longer needed.\n\n" +
