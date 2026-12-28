@@ -74,11 +74,15 @@ public partial class MainWindow
 
     private async Task<string> ExecuteMouseClickDirectiveAsync(JsonElement root, CancellationToken cancellationToken)
     {
+        var x = GetInt(root, "x", -1);
+        var y = GetInt(root, "y", -1);
+        if (x < 0 || y < 0) throw new InvalidOperationException("mouse.click requires explicit non-negative x and y coordinates.");
         var button = root.TryGetProperty("button", out var buttonElement) ? buttonElement.GetString() ?? "Left" : "Left";
         if (button is not ("Left" or "Right" or "Middle"))
             throw new InvalidOperationException("Mouse button must be Left, Right, or Middle.");
+        await AiActionExecutor.MoveMouseAsync(x, y, ApproveAiActionAsync, cancellationToken);
         await AiActionExecutor.ClickMouseAsync(button, ApproveAiActionAsync, cancellationToken);
-        return $"[Mouse {button.ToLowerInvariant()} click completed.]";
+        return $"[Mouse {button.ToLowerInvariant()} click completed at ({x}, {y}).]";
     }
 
     private async Task<string> ExecuteKeyboardTypeDirectiveAsync(JsonElement root, CancellationToken cancellationToken)
