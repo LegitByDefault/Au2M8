@@ -13,6 +13,7 @@ public partial class MainWindow : Window
     private readonly MouseRecorder _recorder = new();
     private RecordingItem? _current;
     private bool _playing;
+    private bool _recording;
     private bool _queuePlaying;
     private bool _queueStopRequested;
     private CancellationTokenSource? _playbackCts;
@@ -58,10 +59,16 @@ public partial class MainWindow : Window
 
     private void Record_Click(object sender, RoutedEventArgs e)
     {
+        if (_playing || _queuePlaying)
+        {
+            StatusText.Text = "Stop playback before starting a new recording.";
+            return;
+        }
         _current = new RecordingItem { Name = $"Recording {DateTime.Now:yyyy-MM-dd HH-mm-ss}" };
         try
         {
             _recorder.Start(RecordKeyboardCheck.IsChecked == true);
+            _recording = true;
             RecordButton.IsEnabled = false;
             StopButton.IsEnabled = true;
             StatusText.Text = RecordKeyboardCheck.IsChecked == true
@@ -78,6 +85,7 @@ public partial class MainWindow : Window
     private void Stop_Click(object sender, RoutedEventArgs e)
     {
         _recorder.Stop();
+        _recording = false;
         RecordButton.IsEnabled = true;
         StopButton.IsEnabled = false;
         if (_current is not null)
@@ -194,6 +202,11 @@ public partial class MainWindow : Window
 
     private async Task<bool> PlayRecording(RecordingItem item)
     {
+        if (_recording)
+        {
+            StatusText.Text = "Stop recording before starting playback.";
+            return false;
+        }
         if (_playing || item.Events.Count == 0) return false;
         var validationError = ValidateRecording(item);
         if (validationError is not null)
