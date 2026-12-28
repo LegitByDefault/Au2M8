@@ -112,6 +112,40 @@ public static class AiActionExecutor
         Audit("ControlKeyboard", "Completed", $"Sent {text.Length} Unicode character(s).");
     }
 
+    public static async Task PressKeyAsync(
+        ushort virtualKey,
+        Func<AiPermissionDecision, Task<bool>>? approve = null,
+        CancellationToken cancellationToken = default)
+    {
+        await AuthorizeAsync(AiPermissionAction.ControlKeyboard, null, approve, cancellationToken);
+        if (virtualKey == 0) throw new ArgumentOutOfRangeException(nameof(virtualKey));
+        cancellationToken.ThrowIfCancellationRequested();
+        var down = VirtualKeyInput(virtualKey, false);
+        var up = VirtualKeyInput(virtualKey, true);
+        if (Native.SendInput(1, new[] { down }, Marshal.SizeOf<Native.INPUT>()) != 1)
+            throw new InvalidOperationException("Windows rejected the requested key press.");
+        try { cancellationToken.ThrowIfCancellationRequested(); }
+        finally
+        {
+            if (Native.SendInput(1, new[] { up }, Marshal.SizeOf<Native.INPUT>()) != 1)
+                throw new InvalidOperationException("Windows rejected the key-release event.");
+        }
+        Audit("ControlKeyboard", "Completed", $"Pressed virtual key 0x{virtualKey:X2}.");
+    }
+
+    private static Native.INPUT VirtualKeyInput(ushort value, bool keyUp) => new()
+    {
+        type = Native.InputKeyboard,
+        U = new Native.InputUnion
+        {
+            ki = new Native.KEYBDINPUT
+            {
+                wVk = value,
+                dwFlags = keyUp ? Native.KeyEventFKeyUp : 0u
+            }
+        }
+    };
+
     public static async Task<string> ReadFileAsync(
         string path,
         Func<AiPermissionDecision, Task<bool>>? approve = null,
