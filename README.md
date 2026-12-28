@@ -14,11 +14,13 @@ Au2M8 is a Windows desktop automation app designed to run locally.
 
 - Global mouse recording: movement, left/right/middle clicks, and wheel.
 - Optional keyboard recording (off by default); when enabled it records keys in other applications, so do not record passwords or other sensitive input.
-- Playback confirmation in safety mode; F12 emergency stop.
+- Playback confirmation in safety mode; F12 emergency stop, with automatic release of held keys/buttons if playback is interrupted.
 - Playback of selected recordings.
 - Local JSON save/load.
 - Simple playback queue.
 - F12 emergency stop during playback.
+- Local screen-region stability monitoring using sampled pixels on the primary display.
+- Optional trigger to play the selected recording after the sampled region remains visually unchanged for the chosen duration.
 - Sky-blue Au2M8 identity.
 
 ## Build (Windows)
@@ -34,7 +36,7 @@ The published app is self-contained. The build uses the .NET SDK and Windows des
 
 ## Current limitations
 
-This is an initial source foundation, not a finished installer. Screen-region selection, OCR/visual-change waits, repeat-until-condition workflows, and polished safety controls are still to be implemented and tested on Windows. Keyboard capture and playback confirmation are implemented in source but have not yet been compiled or tested on Windows. Mouse playback acts on the live desktop; only run a recording when the target application and screen are in the expected state.
+This is an initial source foundation, not a finished installer. OCR/text recognition, automatic window targeting, repeat-until-condition workflow editing, and a visual drag-to-select region tool remain future work. The current screen monitor uses manually entered primary-display coordinates and samples pixels locally; it detects sampled visual stability, not text or semantic state. These features and the keyboard/mouse hooks still need Windows build and interactive testing. Mouse playback acts on the live desktop; only run a recording when the target application and screen are in the expected state.
 
 
 ## Automated Windows build
