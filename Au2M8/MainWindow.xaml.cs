@@ -51,7 +51,7 @@ public partial class MainWindow : Window
                 break;
         }
 
-        Dispatcher.BeginInvoke(new Action(UpdateCount));
+        Dispatcher.BeginInvoke(new Action(() => UpdateCount()));
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
