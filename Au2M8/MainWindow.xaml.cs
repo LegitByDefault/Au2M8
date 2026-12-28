@@ -21,6 +21,9 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _monitorCts;
     private HwndSource? _source;
     private bool _hotkeyAvailable;
+    private nint _textDestinationWindow;
+    private uint _textDestinationProcessId;
+    private string? _textDestinationProcessName;
     private long _lastCountUpdateTick;
     private const int HotkeyId = 0xA282;
     private const int WmHotkey = 0x0312;
@@ -407,6 +410,17 @@ public partial class MainWindow : Window
                 x, y, width, height, TimeSpan.FromSeconds(seconds), _monitorCts.Token, progress,
                 WaitForChangeCheck.IsChecked == true);
             StatusText.Text = "Screen region is stable.";
+            if (AutoTransferTextWhenStableCheck.IsChecked == true)
+            {
+                var textResult = await ScreenTextReader.ReadAccessibleTextAsync(x, y, width, height, _monitorCts.Token);
+                RecognizedTextBox.Text = textResult.Text;
+                _recognizedScreenText = textResult.Text;
+                TextReadCoverageText.Text = textResult.CoverageNote;
+                if (!string.IsNullOrWhiteSpace(textResult.Text))
+                    TransferRecognizedText();
+                else
+                    StatusText.Text = "Region became stable, but no accessible text was exposed. OCR fallback is not implemented yet.";
+            }
             if (PlayQueueAfterStableCheck.IsChecked == true)
                 await PlayQueueAsync();
             else if (PlayAfterStableCheck.IsChecked == true && selected is not null)
@@ -433,6 +447,128 @@ public partial class MainWindow : Window
     private void MonitorStop_Click(object sender, RoutedEventArgs e)
     {
         _monitorCts?.Cancel();
+    }
+
+    private async void ReadScreenText_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetScreenRegion(out var x, out var y, out var width, out var height)) return;
+        ReadScreenTextButton.IsEnabled = false;
+        try
+        {
+            StatusText.Text = "Reading accessible text and inspecting scrollable regions locally…";
+            var result = await ScreenTextReader.ReadAccessibleTextAsync(x, y, width, height);
+            RecognizedTextBox.Text = result.Text;
+            _recognizedScreenText = result.Text;
+            TextReadCoverageText.Text = result.CoverageNote;
+            StatusText.Text = $"Screen text scan complete. Inspected {result.ElementsInspected} accessible controls.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Text reading failed: {ex.Message}";
+            MessageBox.Show(this, ex.Message, "Screen text reading", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally { ReadScreenTextButton.IsEnabled = true; }
+    }
+
+    private string _recognizedScreenText = "";
+
+    private bool TryGetScreenRegion(out int x, out int y, out int width, out int height)
+    {
+        x = y = width = height = 0;
+        if (!int.TryParse(RegionXBox.Text, out x) ||
+            !int.TryParse(RegionYBox.Text, out y) ||
+            !int.TryParse(RegionWidthBox.Text, out width) ||
+            !int.TryParse(RegionHeightBox.Text, out height) ||
+            width < 8 || height < 8)
+        {
+            MessageBox.Show(this, "Enter valid whole-number screen coordinates and dimensions.", "Invalid screen region");
+            return false;
+        }
+        return true;
+    }
+
+    private async void ChooseTextDestination_Click(object sender, RoutedEventArgs e)
+    {
+        Hide();
+        try
+        {
+            StatusText.Text = "Switch to the destination application and focus its intended text field…";
+            await Task.Delay(TimeSpan.FromSeconds(3.5));
+            var hwnd = Native.GetForegroundWindow();
+            Native.GetWindowThreadProcessId(hwnd, out var processId);
+            if (hwnd == 0 || processId == 0 || processId == (uint)Environment.ProcessId)
+            {
+                TextDestinationStatus.Text = "Destination: not selected. Try again and switch to another app.";
+                return;
+            }
+
+            string processName;
+            try
+            {
+                using var process = Process.GetProcessById((int)processId);
+                processName = process.ProcessName;
+            }
+            catch
+            {
+                TextDestinationStatus.Text = "Destination: could not identify that application. Try again.";
+                return;
+            }
+
+            _textDestinationWindow = hwnd;
+            _textDestinationProcessId = processId;
+            _textDestinationProcessName = processName;
+            TextDestinationStatus.Text = $"Destination: {processName} (window captured). Keep its intended input field focused.";
+            StatusText.Text = "Destination application selected.";
+        }
+        finally
+        {
+            Show();
+            Activate();
+        }
+    }
+
+    private void TransferScreenText_Click(object sender, RoutedEventArgs e)
+    {
+        _recognizedScreenText = RecognizedTextBox.Text;
+        TransferRecognizedText();
+    }
+
+    private void TransferRecognizedText()
+    {
+        var text = RecognizedTextBox.Text;
+        if (string.IsNullOrEmpty(text))
+        {
+            StatusText.Text = "There is no recognized text to transfer.";
+            return;
+        }
+        if (_textDestinationWindow == 0)
+        {
+            MessageBox.Show(this, "Choose a destination application first.", "No destination selected",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (RequestTextApprovalCheck.IsChecked == true)
+        {
+            var preview = text.Length > 3000 ? text[..3000] + "\n… (preview truncated)" : text;
+            var approval = MessageBox.Show(this,
+                $"Transfer this text to {_textDestinationProcessName}?\n\n{preview}",
+                "Approve text transfer", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            if (approval != MessageBoxResult.Yes)
+            {
+                StatusText.Text = "Text transfer was not approved.";
+                return;
+            }
+        }
+        try
+        {
+            TextTransfer.SendText(_textDestinationWindow, _textDestinationProcessId, text);
+            StatusText.Text = $"Transferred {text.Length:N0} characters to {_textDestinationProcessName}. Clipboard was not used.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Text transfer failed: {ex.Message}";
+            MessageBox.Show(this, ex.Message, "Text transfer", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
