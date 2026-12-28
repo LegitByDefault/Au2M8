@@ -144,8 +144,8 @@
               <GroupBox Header="01 · AI NOTES (assistant-owned)" Margin="0,0,0,6">
                 <StackPanel Margin="6">
                   <TextBlock Text="Persistent notes the assistant can maintain for this chat." FontSize="10" Foreground="#526D7C" TextWrapping="Wrap"/>
-                  <TextBox x:Name="AiNotesBox" MinHeight="55" MaxHeight="110" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
-                  <Button Content="Save AI Notes" Click="SaveAiNotes_Click" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+                  <TextBox x:Name="AiNotesBox" MinHeight="55" MaxHeight="110" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+                  <Button Content="Clear AI Notes" Click="ClearAiNotes_Click" HorizontalAlignment="Left" Margin="0,4,0,0"/>
                 </StackPanel>
               </GroupBox>
               <GroupBox Header="02 · YOUR NOTES" Margin="0,0,0,6">
