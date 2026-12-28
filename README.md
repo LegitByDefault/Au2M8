@@ -4,7 +4,7 @@ Au2M8 is a Windows desktop automation app designed to run locally.
 
 ## Privacy and network policy
 
-- No analytics, telemetry, cloud services, account system, or auto-update mechanism.
+- No analytics, telemetry, cloud services, account system, or auto-update mechanism. Optional developer diagnostics can be enabled by the user; they write technical exception metadata locally only and never upload logs.
 - The application makes no network connections. The bundled local AI runs as a local `llama-cli.exe` process against a model file on disk; it does not start a server or call a loopback/network API.
 - The GitHub build workflow downloads the model and runtime during packaging, verifies both SHA-256 hashes, and includes them in the release ZIP. Au2M8 does not download them when running.
 - Recordings are JSON files stored under `Documents\\Au2M8\\Recordings`.
@@ -15,11 +15,11 @@ Au2M8 is a Windows desktop automation app designed to run locally.
 
 - Global mouse recording: movement, left/right/middle clicks, and wheel.
 - Optional keyboard recording (off by default); when enabled it records keys in other applications, so do not record passwords or other sensitive input.
-- Playback confirmation in safety mode; a three-second focus-switch countdown before input begins; new recordings save the names of target application processes and playback blocks when a different app is foreground; F12 emergency stop, with automatic release of held keys/buttons if playback is interrupted.
+- Playback confirmation in safety mode; a three-second focus-switch countdown before input begins; new recordings save the names of target application processes and playback blocks when a different app is foreground; F12 global playback stop, plus Ctrl+Alt+Esc global emergency stop that revokes AI actions and requests cancellation of playback, screen monitoring, and AI generation. Held playback keys/buttons are released if playback is interrupted.
 - Playback validates loaded recording event types, key codes, pointer coordinates, delays, and event count before sending live input. Missing or null event lists in imported JSON are normalized safely before display.
 - Playback preserves recorded pauses up to five minutes; longer or invalid delays are rejected during recording validation.
 - Playback of selected recordings; recording and playback are prevented from running at the same time.
-- Built-in Help / How to use guide covering recording, playback, queues, screen triggers, privacy, and current limitations.
+- Built-in Help / How to use guide with a first-run safety checklist, first recording/playback walkthrough, AI permission setup, diagnostics instructions, feature explanations, privacy guidance, and current limitations.
 - Local JSON save/load with a Save As dialog, overwrite confirmation, and visible error handling.
 - Visible playback queue with add, remove-selected, and clear controls; queue edits are applied to the next run while an active run uses a fixed snapshot.
 - Playback queue with a user-selected repeat count (1–100 passes) and a stop control.
@@ -67,3 +67,7 @@ dotnet build .\Au2M8\Au2M8.csproj -c Release
 ~~~
 
 The Windows Actions workflow generates the icon before build and publish, embedding it in the executable without a NuGet dependency or an online asset fetch.
+
+## Developer diagnostics
+
+Developer diagnostics are disabled by default and can be enabled from the main window. When enabled, Au2M8 writes local JSONL technical exception records to `%LOCALAPPDATA%\\Au2M8\\Diagnostics\\diagnostics.jsonl` (with one previous rotated log). Records include timestamps, app version, exception type, HRESULT, and stack trace. Exception messages are intentionally omitted because they can contain user paths or input. Logs never include screen contents, OCR/accessibility text, typed text, keyboard recordings, mouse recordings, chat prompts/responses, or file contents. No diagnostics are uploaded or transmitted. The user can open the folder from the app and manually delete logs. Existing AI permission/action audit logs are separate security records and remain local.
