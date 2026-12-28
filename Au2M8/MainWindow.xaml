@@ -166,7 +166,7 @@
               </GroupBox>
               <GroupBox Header="04 · REFERENCE FOLDERS &amp; FILES">
                 <StackPanel Margin="6">
-                  <TextBlock Text="Tick each source the AI should reference. Choose how often Au2M8 re-reads it. Everything stays local." FontSize="10" Foreground="#526D7C" TextWrapping="Wrap"/>
+                  <TextBlock Text="Tick each source the AI should reference. Choose how often Au2M8 re-reads it; refreshed content is supplied on your next chat message. No background model inference runs. Everything stays local." FontSize="10" Foreground="#526D7C" TextWrapping="Wrap"/>
                   <WrapPanel Margin="0,5,0,5">
                     <Button Content="Add folder…" Click="AddChatFolder_Click"/>
                     <Button Content="Add files…" Click="AddChatFiles_Click"/>
