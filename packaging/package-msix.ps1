@@ -89,8 +89,11 @@ Export-PfxCertificate -Cert $certificate -FilePath $pfx -Password $password | Ou
 Export-Certificate -Cert $certificate -FilePath (Join-Path $installer 'Au2M8.cer') | Out-Null
 & $signTool.FullName sign /fd SHA256 /f $pfx /p 'Au2M8BuildOnly' $msix
 if ($LASTEXITCODE -ne 0) { throw "SignTool failed with exit code $LASTEXITCODE." }
+Import-Certificate -FilePath (Join-Path $installer 'Au2M8.cer') -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
 & $signTool.FullName verify /pa $msix
-if ($LASTEXITCODE -ne 0) { throw "MSIX signature verification failed with exit code $LASTEXITCODE." }
+$verifyExitCode = $LASTEXITCODE
+Remove-Item -Path "Cert:\LocalMachine\TrustedPeople\$($certificate.Thumbprint)" -ErrorAction SilentlyContinue
+if ($verifyExitCode -ne 0) { throw "MSIX signature verification failed with exit code $verifyExitCode." }
 Remove-Item $pfx -Force
 
 $install = @'
