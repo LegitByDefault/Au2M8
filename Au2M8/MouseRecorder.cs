@@ -16,6 +16,7 @@ public sealed class MouseRecorder
     private Native.LowLevelKeyboardProc? _keyboardCallback;
     private readonly Stopwatch _clock = new();
     private long _lastMoveMs;
+    private bool _leftHeld, _rightHeld, _middleHeld;
     public List<MouseEventData> Events { get; private set; } = new();
     public List<string> TargetProcessNames { get; private set; } = new();
     public event EventHandler? EventAdded;
@@ -26,6 +27,7 @@ public sealed class MouseRecorder
         Events = new();
         TargetProcessNames = new();
         _lastMoveMs = 0;
+        _leftHeld = _rightHeld = _middleHeld = false;
         _clock.Restart();
         using var process = Process.GetCurrentProcess();
         using var module = process.MainModule!;
@@ -102,11 +104,16 @@ public sealed class MouseRecorder
                 var data = Marshal.PtrToStructure<Native.MSLLHOOKSTRUCT>(lParam);
                 var target = Native.WindowFromPoint(data.pt);
                 Native.GetWindowThreadProcessId(target, out var targetProcessId);
+                var isOurTarget = targetProcessId == (uint)Environment.ProcessId;
                 var elapsed = _clock.ElapsedMilliseconds;
-                if (targetProcessId != (uint)Environment.ProcessId &&
-                    (msg != WmMouseMove || elapsed - _lastMoveMs >= 18))
+                var isButtonUp = msg is WmLButtonUp or WmRButtonUp or WmMButtonUp;
+                var isActiveDrag = _leftHeld || _rightHeld || _middleHeld;
+                // Once a drag starts in another app, keep recording its movement and release
+                // even when the pointer crosses Au2M8 or another window boundary.
+                var shouldRecord = !isOurTarget || (isActiveDrag && (msg == WmMouseMove || isButtonUp));
+                if (shouldRecord && (msg != WmMouseMove || elapsed - _lastMoveMs >= 18))
                 {
-                    TrackTargetProcess(target);
+                    if (!isOurTarget) TrackTargetProcess(target);
                     if (msg == WmMouseMove) _lastMoveMs = elapsed;
                     var kind = msg switch
                     {
@@ -121,6 +128,12 @@ public sealed class MouseRecorder
                         X = data.pt.x, Y = data.pt.y, Kind = kind,
                         WheelDelta = msg == WmMouseWheel ? unchecked((short)(data.mouseData >> 16)) : 0
                     });
+                    if (msg == WmLButtonDown) _leftHeld = true;
+                    else if (msg == WmLButtonUp) _leftHeld = false;
+                    else if (msg == WmRButtonDown) _rightHeld = true;
+                    else if (msg == WmRButtonUp) _rightHeld = false;
+                    else if (msg == WmMButtonDown) _middleHeld = true;
+                    else if (msg == WmMButtonUp) _middleHeld = false;
                 }
             }
         }
