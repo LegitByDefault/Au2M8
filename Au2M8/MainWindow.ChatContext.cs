@@ -124,7 +124,7 @@ public partial class MainWindow
             Title = "Select files to include in this chat's reference context",
             Multiselect = true,
             CheckFileExists = true,
-            Filter = "Text and documents|*.txt;*.md;*.json;*.csv;*.xml;*.yaml;*.yml;*.log;*.cs;*.xaml;*.py;*.js;*.ts;*.html;*.css;*.ini;*.config|All files|*.*"
+            Filter = "Text and documents|*.txt;*.md;*.json;*.csv;*.xml;*.yaml;*.yml;*.log;*.cs;*.xaml;*.py;*.js;*.ts;*.html;*.css;*.ini;*.config;*.docx;*.pptx;*.xlsx|All files|*.*"
         };
         if (dialog.ShowDialog(this) != true) return;
         foreach (var path in dialog.FileNames)
