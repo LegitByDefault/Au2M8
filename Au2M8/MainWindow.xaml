@@ -66,7 +66,8 @@
             <TextBlock Text="Stable seconds" VerticalAlignment="Center" FontSize="12"/>
             <TextBox x:Name="StableSecondsBox" Text="3" Width="48" Margin="8,0,0,0" Padding="5"/>
           </StackPanel>
-          <CheckBox x:Name="PlayAfterStableCheck" Content="Play selected recording when stable" IsChecked="False" Margin="0,0,0,8"/>
+          <CheckBox x:Name="PlayAfterStableCheck" Content="Play selected recording when stable" IsChecked="False" Margin="0,0,0,4"/>
+          <CheckBox x:Name="PlayQueueAfterStableCheck" Content="Play queue when stable" IsChecked="False" Margin="0,0,0,8"/>
           <WrapPanel>
             <Button x:Name="MonitorStartButton" Content="Wait until stable" Click="MonitorStart_Click"/>
             <Button x:Name="MonitorStopButton" Content="Cancel wait" Click="MonitorStop_Click" IsEnabled="False"/>
