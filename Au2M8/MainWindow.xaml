@@ -51,7 +51,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
           <TextBlock Text="SMART ACTIONS" FontWeight="Bold" FontSize="13" Margin="0,0,0,12"/>
-          <TextBlock Text="Wait for a chosen screen region to stop changing. All sampling stays local." TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Wait for a chosen screen region to change and/or become stable. All sampling stays local." TextWrapping="Wrap" Margin="0,0,0,12"/>
           <CheckBox x:Name="SafeModeCheck" Content="Confirm before playback (recommended)" IsChecked="True" Margin="0,4,0,10"/>
           <CheckBox x:Name="RecordKeyboardCheck" Content="Record keyboard input (opt-in)" IsChecked="False" Margin="0,2,0,6"/>
           <TextBlock Text="Keyboard recording captures typed keys in other apps, including passwords. Leave off unless needed." Foreground="#8A4B20" TextWrapping="Wrap" Margin="0,0,0,12"/>
@@ -68,6 +68,7 @@
             <TextBlock Text="Stable seconds" VerticalAlignment="Center" FontSize="12"/>
             <TextBox x:Name="StableSecondsBox" Text="3" Width="48" Margin="8,0,0,0" Padding="5"/>
           </StackPanel>
+          <CheckBox x:Name="WaitForChangeCheck" Content="First wait for this area to change" IsChecked="False" Margin="0,0,0,6"/>
           <CheckBox x:Name="PlayAfterStableCheck" Content="Play selected recording when stable" IsChecked="False" Margin="0,0,0,4"/>
           <CheckBox x:Name="PlayQueueAfterStableCheck" Content="Play queue when stable" IsChecked="False" Margin="0,0,0,8"/>
           <WrapPanel>
