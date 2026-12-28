@@ -1,12 +1,14 @@
 param(
     [Parameter(Mandatory = $true)][string]$PublishDirectory,
-    [Parameter(Mandatory = $true)][string]$OutputDirectory
+    [Parameter(Mandatory = $true)][string]$OutputDirectory,
+    [Parameter(Mandatory = $true)][string]$AiAssetsDirectory
 )
 
 $ErrorActionPreference = 'Stop'
 $PublishDirectory = (Resolve-Path $PublishDirectory).Path
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $OutputDirectory = (Resolve-Path $OutputDirectory).Path
+$AiAssetsDirectory = (Resolve-Path $AiAssetsDirectory).Path
 $bundleRoot = Join-Path $OutputDirectory 'Au2M8-Windows-Bundle'
 $portable = Join-Path $bundleRoot 'Portable'
 $installer = Join-Path $bundleRoot 'Installer'
@@ -15,6 +17,14 @@ Remove-Item $bundleRoot, $stage -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $portable, $installer, $stage | Out-Null
 Copy-Item (Join-Path $PublishDirectory '*') $portable -Recurse -Force
 Copy-Item (Join-Path $PublishDirectory '*') $stage -Recurse -Force
+
+# The model/runtime are shipped once in the bundle. The MSIX installer copies them
+# into per-user LocalAppData so the packaged app can use them without network access.
+foreach ($folder in @('Runtime', 'Models', 'Licenses')) {
+    $source = Join-Path $AiAssetsDirectory $folder
+    if (-not (Test-Path $source)) { throw "Required offline AI asset folder is missing: $source" }
+    Copy-Item $source (Join-Path $portable $folder) -Recurse -Force
+}
 
 # Generate the package's required PNG logos using only Windows System.Drawing.
 Add-Type -AssemblyName System.Drawing
@@ -101,6 +111,12 @@ $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $certificatePath = Join-Path $here 'Au2M8.cer'
 $package = Join-Path $here 'Au2M8.msix'
+$bundleRoot = Split-Path -Parent $here
+$portable = Join-Path $bundleRoot 'Portable'
+$localRoot = Join-Path $env:LOCALAPPDATA 'Au2M8'
+New-Item -ItemType Directory -Force -Path (Join-Path $localRoot 'Runtime'), (Join-Path $localRoot 'Models') | Out-Null
+Copy-Item (Join-Path $portable 'Runtime\\*') (Join-Path $localRoot 'Runtime') -Recurse -Force
+Copy-Item (Join-Path $portable 'Models\\*') (Join-Path $localRoot 'Models') -Recurse -Force
 $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
@@ -130,6 +146,9 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     exit
 }
 Get-AppxPackage -Name 'LegitByDefault.Au2M8' | Remove-AppxPackage
+$localRoot = Join-Path $env:LOCALAPPDATA 'Au2M8'
+Remove-Item -Path (Join-Path $localRoot 'Runtime') -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -Path (Join-Path $localRoot 'Models') -Recurse -Force -ErrorAction SilentlyContinue
 $certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
 Remove-Item -Path "Cert:\LocalMachine\TrustedPeople\$($certificate.Thumbprint)" -ErrorAction SilentlyContinue
 Write-Host 'Au2M8 has been uninstalled. Your Documents\Au2M8 recordings were not deleted.'
@@ -148,7 +167,7 @@ INSTALLER (recommended for Windows OCR):
 1. Extract this bundle.
 2. Right-click Installer\Install-Au2M8.ps1 and choose Run with PowerShell, or run it from PowerShell.
 3. The script requests administrator approval, shows the certificate thumbprint, asks you to type TRUST, adds the included self-signed certificate to Local Machine\Trusted People, and installs the MSIX.
-4. Launch Au2M8 from Start.
+4. The installer copies the bundled local AI runtime/model into your per-user LocalAppData folder.\n5. Launch Au2M8 from Start.
 
 The included MSIX uses Windows' built-in offline OCR. OCR language packs must already be installed in Windows. The app does not download language packs or send screen contents anywhere.
 
