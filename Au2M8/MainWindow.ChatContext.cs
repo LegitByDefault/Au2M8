@@ -221,27 +221,51 @@ public partial class MainWindow
     {
         if (!Directory.Exists(folder)) return "[Folder unavailable]";
         var builder = new StringBuilder();
-        builder.AppendLine("Folder listing and selected text excerpts:");
-        var entries = Directory.EnumerateFileSystemEntries(folder, "*", SearchOption.TopDirectoryOnly).Take(60).ToArray();
-        foreach (var entry in entries)
+        builder.AppendLine("Bounded folder listing and supported text excerpts (maximum depth 3):");
+        var pending = new Queue<(string Path, int Depth)>();
+        pending.Enqueue((folder, 0));
+        var directoriesSeen = 0;
+        var filesSeen = 0;
+        while (pending.Count > 0 && directoriesSeen < 30 && filesSeen < 80 && builder.Length < 16000)
         {
-            var isDirectory = Directory.Exists(entry);
-            builder.AppendLine((isDirectory ? "[DIR] " : "[FILE] ") + System.IO.Path.GetFileName(entry));
-            if (isDirectory || !ChatTextExtensions.Contains(System.IO.Path.GetExtension(entry))) continue;
-            if (builder.Length >= 16000) break;
-            try
+            var current = pending.Dequeue();
+            directoriesSeen++;
+            IEnumerable<string> entries;
+            try { entries = Directory.EnumerateFileSystemEntries(current.Path, "*", SearchOption.TopDirectoryOnly).ToArray(); }
+            catch { continue; }
+            foreach (var entry in entries)
             {
-                var info = new FileInfo(entry);
-                if (info.Length > 512_000) continue;
-                var excerpt = ReadChatReferenceFile(entry, Math.Min(5000, 16000 - builder.Length));
-                if (!string.IsNullOrWhiteSpace(excerpt))
+                if (builder.Length >= 16000 || filesSeen >= 80) break;
+                FileAttributes attributes;
+                try { attributes = File.GetAttributes(entry); }
+                catch { continue; }
+                if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
+                var isDirectory = (attributes & FileAttributes.Directory) != 0;
+                var relative = System.IO.Path.GetRelativePath(folder, entry);
+                builder.AppendLine((isDirectory ? "[DIR] " : "[FILE] ") + relative);
+                if (isDirectory)
                 {
-                    builder.AppendLine("----- " + System.IO.Path.GetFileName(entry) + " -----");
-                    builder.AppendLine(excerpt);
+                    if (current.Depth < 3) pending.Enqueue((entry, current.Depth + 1));
+                    continue;
                 }
+                filesSeen++;
+                if (!ChatTextExtensions.Contains(System.IO.Path.GetExtension(entry))) continue;
+                try
+                {
+                    var info = new FileInfo(entry);
+                    if (info.Length > 512_000) continue;
+                    var excerpt = ReadChatReferenceFile(entry, Math.Min(5000, 16000 - builder.Length));
+                    if (!string.IsNullOrWhiteSpace(excerpt))
+                    {
+                        builder.AppendLine("----- " + relative + " -----");
+                        builder.AppendLine(excerpt);
+                    }
+                }
+                catch { /* One unreadable file does not block the rest of the folder. */ }
             }
-            catch { /* One unreadable file does not block the rest of the folder. */ }
         }
+        if (pending.Count > 0 || filesSeen >= 80 || directoriesSeen >= 30)
+            builder.AppendLine("[Folder scan truncated by safety limits.]");
         return builder.ToString();
     }
 
