@@ -25,6 +25,7 @@
       <Button x:Name="RecordButton" Content="●  Record" Background="#D9F5E6" Click="Record_Click"/>
       <Button x:Name="StopButton" Content="■  Stop" Click="Stop_Click" IsEnabled="False"/>
       <Button x:Name="PlayButton" Content="▶  Play selected" Background="#DCEEFF" Click="Play_Click"/>
+      <Button x:Name="PlaybackStopButton" Content="■  Stop playback" Click="StopPlayback_Click" IsEnabled="False"/>
       <Button Content="＋  Add to queue" Click="QueueAdd_Click"/>
       <Button Content="Play queue" Click="QueuePlay_Click"/>
       <Button Content="Save recording" Click="Save_Click"/>
