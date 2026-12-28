@@ -35,3 +35,8 @@ The published app is self-contained. The build uses the .NET SDK and Windows des
 ## Current limitations
 
 This is an initial source foundation, not a finished installer. Screen-region selection, OCR/visual-change waits, repeat-until-condition workflows, and polished safety controls are still to be implemented and tested on Windows. Keyboard capture and playback confirmation are implemented in source but have not yet been compiled or tested on Windows. Mouse playback acts on the live desktop; only run a recording when the target application and screen are in the expected state.
+
+
+## Automated Windows build
+
+Every push to `main` starts a Windows CI build. The workflow compiles the WPF project and publishes a self-contained x64 build as a GitHub Actions artifact. This gives us a real Windows compile check; it does not replace interactive testing of mouse/keyboard hooks on a user's desktop.
