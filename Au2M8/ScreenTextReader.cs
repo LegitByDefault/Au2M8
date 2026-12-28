@@ -140,16 +140,17 @@ public static class ScreenTextReader
         return string.Join(Environment.NewLine, pieces);
     }
 
-    private static IEnumerable<(string Text, string Position)> ReadScrollableViewports(
+    private static List<(string Text, string Position)> ReadScrollableViewports(
         AutomationElement element, CancellationToken cancellationToken)
     {
-        ScrollPattern? scroll;
-        double originalVertical;
-        double originalHorizontal;
+        var results = new List<(string Text, string Position)>();
+        ScrollPattern? scroll = null;
+        double originalVertical = ScrollPattern.NoScroll;
+        double originalHorizontal = ScrollPattern.NoScroll;
         try
         {
             if (!element.TryGetCurrentPattern(ScrollPattern.Pattern, out var pattern) ||
-                pattern is not ScrollPattern found) yield break;
+                pattern is not ScrollPattern found) return results;
             scroll = found;
             var initial = scroll.Current;
             originalVertical = initial.VerticalScrollPercent;
@@ -161,33 +162,34 @@ public static class ScreenTextReader
                 ? new[] { 0d, 25d, 50d, 75d, 100d }
                 : new[] { ScrollPattern.NoScroll };
 
-            try
+            foreach (var vertical in verticalPositions)
+            foreach (var horizontal in horizontalPositions)
             {
-                foreach (var vertical in verticalPositions)
-                foreach (var horizontal in horizontalPositions)
+                cancellationToken.ThrowIfCancellationRequested();
+                try
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    try
-                    {
-                        scroll.SetScrollPercent(horizontal, vertical);
-                        Thread.Sleep(80);
-                        var text = ReadText(element);
-                        if (!string.IsNullOrWhiteSpace(text))
-                            yield return (text, $"H={horizontal:F0}%, V={vertical:F0}%");
-                    }
-                    catch (ElementNotAvailableException) { yield break; }
-                    catch (InvalidOperationException) { }
+                    scroll.SetScrollPercent(horizontal, vertical);
+                    Thread.Sleep(80);
+                    var text = ReadText(element);
+                    if (!string.IsNullOrWhiteSpace(text))
+                        results.Add((text, $"H={horizontal:F0}%, V={vertical:F0}%"));
                 }
+                catch (ElementNotAvailableException) { return results; }
+                catch (InvalidOperationException) { }
             }
-            finally
+        }
+        catch (ElementNotAvailableException) { return results; }
+        catch (InvalidOperationException) { return results; }
+        finally
+        {
+            if (scroll is not null)
             {
                 try { scroll.SetScrollPercent(originalHorizontal, originalVertical); }
                 catch (ElementNotAvailableException) { }
                 catch (InvalidOperationException) { }
             }
         }
-        catch (ElementNotAvailableException) { yield break; }
-        catch (InvalidOperationException) { yield break; }
+        return results;
     }
 
     private static string? ReadScrollDescription(AutomationElement element)
