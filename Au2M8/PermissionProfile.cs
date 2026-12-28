@@ -38,6 +38,7 @@ public static class PermissionProfileStore
     private static readonly string Folder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Au2M8");
     private static readonly string FilePath = Path.Combine(Folder, "PermissionProfiles.json");
+    private static readonly string ActivePath = Path.Combine(Folder, "ActivePermissionProfile.txt");
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     public static List<PermissionProfile> Load()
@@ -54,6 +55,23 @@ public static class PermissionProfileStore
         var profiles = CreateDefaults();
         Save(profiles);
         return profiles;
+    }
+
+    public static string GetActiveName(IEnumerable<PermissionProfile> profiles)
+    {
+        try
+        {
+            var name = File.Exists(ActivePath) ? File.ReadAllText(ActivePath).Trim() : "";
+            if (profiles.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))) return name;
+        }
+        catch { }
+        return profiles.FirstOrDefault()?.Name ?? "Restricted";
+    }
+
+    public static void SetActiveName(string name)
+    {
+        Directory.CreateDirectory(Folder);
+        File.WriteAllText(ActivePath, name);
     }
 
     public static void Save(IEnumerable<PermissionProfile> profiles)
