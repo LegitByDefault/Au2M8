@@ -14,6 +14,7 @@ public partial class MainWindow : Window
     private RecordingItem? _current;
     private bool _playing;
     private CancellationTokenSource? _playbackCts;
+    private CancellationTokenSource? _monitorCts;
     private HwndSource? _source;
     private const int HotkeyId = 0xA282;
     private const int WmHotkey = 0x0312;
@@ -27,7 +28,7 @@ public partial class MainWindow : Window
         RecordingsList.ItemsSource = _recordings;
         _recorder.EventAdded += (_, _) => Dispatcher.Invoke(UpdateCount);
         Loaded += OnLoaded;
-        Closed += (_, _) => { _recorder.Stop(); Native.UnregisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId); };
+        Closed += (_, _) => { _monitorCts?.Cancel(); _playbackCts?.Cancel(); _recorder.Stop(); Native.UnregisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId); };
         LoadSavedRecordings();
     }
 
@@ -133,6 +134,62 @@ public partial class MainWindow : Window
     {
         _playing = false;
         _playbackCts?.Cancel();
+    }
+
+
+    private async void MonitorStart_Click(object sender, RoutedEventArgs e)
+    {
+        if (_monitorCts is not null) return;
+        if (!int.TryParse(RegionXBox.Text, out var x) ||
+            !int.TryParse(RegionYBox.Text, out var y) ||
+            !int.TryParse(RegionWidthBox.Text, out var width) ||
+            !int.TryParse(RegionHeightBox.Text, out var height) ||
+            !int.TryParse(StableSecondsBox.Text, out var seconds))
+        {
+            MessageBox.Show(this, "Enter whole numbers for X, Y, width, height, and stable seconds.", "Invalid screen region");
+            return;
+        }
+        var selected = RecordingsList.SelectedItem as RecordingItem;
+        if (PlayAfterStableCheck.IsChecked == true && selected is null)
+        {
+            MessageBox.Show(this, "Select a recording first, or turn off 'Play selected recording when stable'.", "No recording selected");
+            return;
+        }
+
+        _monitorCts = new CancellationTokenSource();
+        MonitorStartButton.IsEnabled = false;
+        MonitorStopButton.IsEnabled = true;
+        var progress = new Progress<string>(message => StatusText.Text = message);
+        try
+        {
+            StatusText.Text = "Starting local screen monitor…";
+            await ScreenRegionMonitor.WaitUntilStableAsync(
+                x, y, width, height, TimeSpan.FromSeconds(seconds), _monitorCts.Token, progress);
+            StatusText.Text = "Screen region is stable.";
+            if (PlayAfterStableCheck.IsChecked == true && selected is not null)
+                await PlayRecording(selected);
+        }
+        catch (OperationCanceledException)
+        {
+            StatusText.Text = "Screen monitoring cancelled.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Screen monitoring error: {ex.Message}";
+            MessageBox.Show(this, ex.Message, "Screen monitor error", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _monitorCts.Dispose();
+            _monitorCts = null;
+            MonitorStartButton.IsEnabled = true;
+            MonitorStopButton.IsEnabled = false;
+        }
+    }
+
+    private void MonitorStop_Click(object sender, RoutedEventArgs e)
+    {
+        _monitorCts?.Cancel();
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
