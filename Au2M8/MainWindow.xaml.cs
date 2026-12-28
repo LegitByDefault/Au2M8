@@ -106,17 +106,36 @@ public partial class MainWindow : Window
     private async void QueuePlay_Click(object sender, RoutedEventArgs e)
     {
         if (_queuePlaying) return;
+        if (_queue.Count == 0)
+        {
+            StatusText.Text = "The playback queue is empty. Add a recording first.";
+            return;
+        }
+        if (!int.TryParse(QueuePassesBox.Text, out var passes) || passes is < 1 or > 100)
+        {
+            MessageBox.Show(this, "Queue passes must be a whole number from 1 to 100.", "Invalid repeat count",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var queuedItems = _queue.ToArray();
         _queuePlaying = true;
         _queueStopRequested = false;
         try
         {
-            foreach (var item in _queue.ToArray())
+            for (var pass = 1; pass <= passes && !_queueStopRequested; pass++)
             {
-                if (_queueStopRequested) break;
-                await PlayRecording(item);
-                if (_queueStopRequested) break;
+                StatusText.Text = $"Playing queue pass {pass} of {passes}…";
+                foreach (var item in queuedItems)
+                {
+                    if (_queueStopRequested) break;
+                    await PlayRecording(item);
+                    if (_queueStopRequested) break;
+                }
             }
-            if (_queueStopRequested) StatusText.Text = "Playback queue stopped.";
+            StatusText.Text = _queueStopRequested
+                ? "Playback queue stopped."
+                : $"Playback queue completed ({passes} pass(es)).";
         }
         finally
         {
