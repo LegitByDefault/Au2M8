@@ -181,7 +181,7 @@
           <StackPanel>
           <TextBlock Text="LOCAL AI CHAT (ON THIS PC) · INDEPENDENT FROM RECORD / PLAY" FontWeight="Bold" FontSize="12"/>
           <TextBlock Text="The AI master switch above controls this assistant. Recording and playback continue independently when AI is off. The separate AI action gate must also be enabled before the assistant can operate the desktop. Bundled Qwen3 model runs on the CPU through llama.cpp. Prompts and chat memory stay on this PC; no cloud or network connection is used. Saved memory is plain text, so do not enter passwords." FontSize="10" Foreground="#5E7482" TextWrapping="Wrap" Margin="0,4,0,6"/>
-          <Expander Header="SYSTEM PROMPT · show / edit AI instructions" IsExpanded="False" Margin="0,4,0,6">
+          <Expander Header="AI SETTINGS · SYSTEM PROMPT (show / edit)" IsExpanded="True" Margin="0,4,0,6">
             <StackPanel Margin="4,6,4,6">
               <TextBlock Text="This is the base instruction sent to the local model. You can edit it, save it locally, or restore the built-in default. Keep it concise; long prompts use more context and can slow responses." TextWrapping="Wrap" FontSize="11" Foreground="#425B6B" Margin="0,0,0,6"/>
               <TextBox x:Name="ChatSystemPromptBox" MinHeight="110" MaxHeight="220" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
@@ -204,7 +204,7 @@
           </WrapPanel>
           <TextBlock x:Name="ChatMemoryStatusText" Text="Local AI model not yet initialized." FontSize="10"
                      Foreground="#5E7482" TextWrapping="Wrap" Margin="0,0,0,8"/>
-          <Expander Header="CHAT CONTEXT PANELS — numbered reference frames" IsExpanded="False" Margin="0,4,0,8">
+          <Expander Header="CHAT CONTEXT & INSTRUCTIONS · NOTES · HARDLINE · FOLDERS · FILES" IsExpanded="True" Margin="0,4,0,8">
             <StackPanel Margin="4,6,4,4">
               <TextBlock Text="These panels are supplied to the local model with each message. Your instructions and notes remain separate from AI Notes." TextWrapping="Wrap" FontSize="10" Foreground="#526D7C" Margin="0,0,0,8"/>
               <GroupBox Header="01 · AI NOTES (assistant-owned)" Margin="0,0,0,6">
@@ -398,9 +398,13 @@
               </StackPanel>
             </ScrollViewer>
           </TabItem>
-          <TabItem Header="Privacy &amp; Diagnostics">
+          <TabItem Header="Settings &amp; Privacy">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
               <StackPanel>
+          <TextBlock Text="SETTINGS &amp; PRIVACY" FontWeight="Bold" FontSize="14" Margin="0,0,0,8"/>
+          <TextBlock Text="All major app controls remain independent. AI can be enabled or disabled without affecting recording, playback, queues, or saved recordings." TextWrapping="Wrap" Margin="0,0,0,10"/>
+          <Button Content="Open permission profiles and access controls" Click="PermissionProfiles_Click" HorizontalAlignment="Left" Background="#174D78" Foreground="White" Margin="0,0,0,10"/>
+          <Button Content="Open Help / full feature guide" Click="Help_Click" HorizontalAlignment="Left" Margin="0,0,0,10"/>
           <TextBlock Text="CURRENT BUILD" FontWeight="Bold" FontSize="12"/>
           <TextBlock Text="Mouse + optional keyboard recording and playback" TextWrapping="Wrap" Margin="0,4,0,0"/>
           <TextBlock Text="F12 = stop playback · Ctrl+Alt+Esc = global emergency stop" Foreground="#426579" Margin="0,8,0,0" TextWrapping="Wrap"/>
