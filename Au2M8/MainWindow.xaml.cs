@@ -247,19 +247,31 @@ public partial class MainWindow : Window
         _playbackCts = new CancellationTokenSource();
         PlayButton.IsEnabled = false;
         PlaybackStopButton.IsEnabled = true;
-        StatusText.Text = _hotkeyAvailable
-            ? $"Playing '{item.Name}'. F12 stops immediately."
-            : $"Playing '{item.Name}'. WARNING: F12 emergency stop unavailable; use Stop.";
+        StatusText.Text = "Starting in 3 seconds — switch to the target app now. Press F12 or Stop playback to cancel.";
         try
         {
+            // Give the user time to return focus to the target app after starting playback in Au2M8.
+            await Task.Delay(TimeSpan.FromSeconds(3), _playbackCts.Token);
+            if (!_playing || _playbackCts.IsCancellationRequested)
+                return false;
+
+            StatusText.Text = _hotkeyAvailable
+                ? $"Playing '{item.Name}'. F12 stops immediately."
+                : $"Playing '{item.Name}'. WARNING: F12 emergency stop unavailable; use Stop.";
             await MouseRecorder.PlayAsync(item.Events, () => _playing, _playbackCts.Token);
             var completed = _playing && !_playbackCts.IsCancellationRequested;
             StatusText.Text = completed ? "Playback finished." : "Playback was stopped.";
             return completed;
         }
+        catch (OperationCanceledException)
+        {
+            StatusText.Text = "Playback was stopped.";
+            return false;
+        }
         catch (Exception ex)
         {
             StatusText.Text = $"Playback stopped: {ex.Message}";
+            MessageBox.Show(this, ex.Message, "Playback stopped", MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
         finally { _playing = false; _playbackCts?.Dispose(); _playbackCts = null; PlayButton.IsEnabled = true; PlaybackStopButton.IsEnabled = false; }
