@@ -296,6 +296,7 @@ public partial class MainWindow : Window
         {
             var item = JsonSerializer.Deserialize<RecordingItem>(File.ReadAllText(dialog.FileName), JsonOptions());
             if (item is null) throw new InvalidDataException("The file did not contain a recording.");
+            NormalizeRecording(item);
             _recordings.Insert(0, item);
             RecordingsList.SelectedItem = item;
             StatusText.Text = "Recording loaded from this PC.";
@@ -310,10 +311,21 @@ public partial class MainWindow : Window
             try
             {
                 var item = JsonSerializer.Deserialize<RecordingItem>(File.ReadAllText(file), JsonOptions());
-                if (item is not null) _recordings.Add(item);
+                if (item is not null)
+                {
+                    NormalizeRecording(item);
+                    _recordings.Add(item);
+                }
             }
             catch { /* Ignore malformed local recording; do not upload or repair silently. */ }
         }
+    }
+
+    private static void NormalizeRecording(RecordingItem item)
+    {
+        // JSON can explicitly contain null even when the C# properties are non-nullable.
+        item.Name = string.IsNullOrWhiteSpace(item.Name) ? "Imported recording" : item.Name;
+        item.Events ??= new List<MouseEventData>();
     }
 
     private void RecordingsList_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
