@@ -74,6 +74,41 @@ jobs:
             $global:LASTEXITCODE = 0
           }
 
+          # Exercise the exact persistent HTTP server/API used by LocalAiChat.
+          $serverExe = Join-Path $runtime 'llama-server.exe'
+          $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+          $listener.Start()
+          $port = ([System.Net.IPEndPoint]$listener.LocalEndpoint).Port
+          $listener.Stop()
+          $stdout = Join-Path $env:RUNNER_TEMP 'llama-server.stdout.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'llama-server.stderr.log'
+          $serverProcess = $null
+          try {
+            $serverProcess = Start-Process -FilePath $serverExe -ArgumentList @('-m', $model, '--host', '127.0.0.1', '--port', "$port", '-c', '1024', '-t', '2', '--no-webui') -WorkingDirectory $runtime -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+            $baseUrl = "http://127.0.0.1:$port"
+            $ready = $false
+            $deadline = (Get-Date).AddMinutes(3)
+            while ((Get-Date) -lt $deadline) {
+              if ($serverProcess.HasExited) { throw "llama-server exited during startup with code $($serverProcess.ExitCode)." }
+              try {
+                $health = Invoke-RestMethod -Uri "$baseUrl/health" -TimeoutSec 5
+                $ready = $true
+                break
+              } catch { Start-Sleep -Milliseconds 500 }
+            }
+            if (-not $ready) { throw 'llama-server did not become healthy within three minutes.' }
+            $payload = @{ prompt = 'Reply with exactly this short token: Au2M8-SERVER-OK'; n_predict = 32; temperature = 0.0; stream = $false } | ConvertTo-Json -Depth 5
+            $reply = Invoke-RestMethod -Method Post -Uri "$baseUrl/completion" -ContentType 'application/json' -Body $payload -TimeoutSec 120
+            if ([string]::IsNullOrWhiteSpace([string]$reply.content)) { throw 'llama-server /completion returned an empty content field.' }
+            Write-Host ('Persistent llama-server HTTP generation smoke test passed. Response: ' + ([string]$reply.content).Trim())
+          } catch {
+            if (Test-Path $stderr) { Get-Content $stderr | Write-Host }
+            if (Test-Path $stdout) { Get-Content $stdout | Write-Host }
+            throw
+          } finally {
+            if ($serverProcess -and -not $serverProcess.HasExited) { Stop-Process -Id $serverProcess.Id -Force }
+          }
+
           Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/ggml-org/llama.cpp/b13753/LICENSE' -OutFile (Join-Path $licenses 'llama.cpp-MIT-LICENSE.txt')
           Invoke-WebRequest -Uri 'https://huggingface.co/Qwen/Qwen3-0.6B/resolve/main/LICENSE' -OutFile (Join-Path $licenses 'Qwen3-Apache-2.0-LICENSE.txt')
           @'
