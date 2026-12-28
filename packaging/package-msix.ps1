@@ -1,0 +1,136 @@
+param(
+    [Parameter(Mandatory = $true)][string]$PublishDirectory,
+    [Parameter(Mandatory = $true)][string]$OutputDirectory
+)
+
+$ErrorActionPreference = 'Stop'
+$PublishDirectory = (Resolve-Path $PublishDirectory).Path
+New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
+$OutputDirectory = (Resolve-Path $OutputDirectory).Path
+$bundleRoot = Join-Path $OutputDirectory 'Au2M8-Windows-Bundle'
+$portable = Join-Path $bundleRoot 'Portable'
+$installer = Join-Path $bundleRoot 'Installer'
+$stage = Join-Path $OutputDirectory 'msix-stage'
+Remove-Item $bundleRoot, $stage -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force -Path $portable, $installer, $stage | Out-Null
+Copy-Item (Join-Path $PublishDirectory '*') $portable -Recurse -Force
+Copy-Item (Join-Path $PublishDirectory '*') $stage -Recurse -Force
+
+# Generate the package's required PNG logos using only Windows System.Drawing.
+Add-Type -AssemblyName System.Drawing
+$assets = Join-Path $stage 'Assets'
+New-Item -ItemType Directory -Force -Path $assets | Out-Null
+foreach ($size in @(50, 44, 150, 310)) {
+    $bmp = [System.Drawing.Bitmap]::new($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $rect = [System.Drawing.Rectangle]::new(0, 0, $size, $size)
+    $brush = [System.Drawing.Drawing2D.LinearGradientBrush]::new($rect, [System.Drawing.Color]::FromArgb(0,153,245), [System.Drawing.Color]::FromArgb(75,205,255), 45)
+    $g.FillRectangle($brush, $rect)
+    $fontSize = [Math]::Max(7, [int]($size * 0.19))
+    $font = [System.Drawing.Font]::new('Arial', $fontSize, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+    $format = [System.Drawing.StringFormat]::new()
+    $format.Alignment = [System.Drawing.StringAlignment]::Center
+    $format.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $textBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::White)
+    $g.DrawString('Au2M8', $font, $textBrush, [System.Drawing.RectangleF]::new(0, 0, $size, $size), $format)
+    $name = switch ($size) { 50 { 'StoreLogo.png' } 44 { 'Square44x44Logo.png' } 150 { 'Square150x150Logo.png' } 310 { 'Wide310x310Logo.png' } }
+    $bmp.Save((Join-Path $assets $name), [System.Drawing.Imaging.ImageFormat]::Png)
+    $textBrush.Dispose(); $format.Dispose(); $font.Dispose(); $brush.Dispose(); $g.Dispose(); $bmp.Dispose()
+}
+
+$manifest = @'
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap desktop rescap">
+  <Identity Name="LegitByDefault.Au2M8" Publisher="CN=Au2M8 Local Build" Version="1.0.0.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Au2M8</DisplayName>
+    <PublisherDisplayName>LegitByDefault</PublisherDisplayName>
+    <Logo>Assets\\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources><Resource Language="en-us" /></Resources>
+  <Applications>
+    <Application Id="Au2M8" Executable="Au2M8.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Au2M8" Description="Offline desktop automation" BackgroundColor="#0099F5"
+                          Square150x150Logo="Assets\\Square150x150Logo.png" Square44x44Logo="Assets\\Square44x44Logo.png" />
+      <Extensions>
+        <desktop:Extension Category="windows.fullTrustProcess" Executable="Au2M8.exe">
+          <desktop:FullTrustProcess />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>
+</Package>
+'@
+Set-Content -Path (Join-Path $stage 'AppxManifest.xml') -Value $manifest -Encoding UTF8
+
+$makeAppx = Get-ChildItem "${env:ProgramFiles(x86)}\\Windows Kits\\10\\bin\\*\\x64\\MakeAppx.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+$signTool = Get-ChildItem "${env:ProgramFiles(x86)}\\Windows Kits\\10\\bin\\*\\x64\\SignTool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+if (-not $makeAppx -or -not $signTool) { throw 'Windows SDK MakeAppx.exe or SignTool.exe was not found.' }
+
+$msix = Join-Path $installer 'Au2M8.msix'
+& $makeAppx.FullName pack /d $stage /p $msix /o
+if ($LASTEXITCODE -ne 0) { throw "MakeAppx failed with exit code $LASTEXITCODE." }
+
+$certificate = New-SelfSignedCertificate -Type Custom -Subject 'CN=Au2M8 Local Build' -FriendlyName 'Au2M8 Local Build Signing' -CertStoreLocation 'Cert:\\CurrentUser\\My' -KeyUsage DigitalSignature -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3') -NotAfter (Get-Date).AddYears(3)
+$password = ConvertTo-SecureString -String 'Au2M8BuildOnly' -Force -AsPlainText
+$pfx = Join-Path $OutputDirectory 'Au2M8-signing.pfx'
+Export-PfxCertificate -Cert $certificate -FilePath $pfx -Password $password | Out-Null
+Export-Certificate -Cert $certificate -FilePath (Join-Path $installer 'Au2M8.cer') | Out-Null
+& $signTool.FullName sign /fd SHA256 /f $pfx /p 'Au2M8BuildOnly' $msix
+if ($LASTEXITCODE -ne 0) { throw "SignTool failed with exit code $LASTEXITCODE." }
+& $signTool.FullName verify /pa $msix
+if ($LASTEXITCODE -ne 0) { throw "MSIX signature verification failed with exit code $LASTEXITCODE." }
+Remove-Item $pfx -Force
+
+$install = @'
+$ErrorActionPreference = 'Stop'
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$certificate = Join-Path $here 'Au2M8.cer'
+$package = Join-Path $here 'Au2M8.msix'
+Import-Certificate -FilePath $certificate -CertStoreLocation 'Cert:\\CurrentUser\\TrustedPeople' | Out-Null
+Import-Certificate -FilePath $certificate -CertStoreLocation 'Cert:\\CurrentUser\\Root' | Out-Null
+Add-AppxPackage -Path $package
+Write-Host 'Au2M8 is installed. Launch it from the Windows Start menu.'
+'@
+Set-Content -Path (Join-Path $installer 'Install-Au2M8.ps1') -Value $install -Encoding UTF8
+
+$uninstall = @'
+Get-AppxPackage -Name 'LegitByDefault.Au2M8' | Remove-AppxPackage
+Write-Host 'Au2M8 has been uninstalled. Your Documents\\Au2M8 recordings were not deleted.'
+'@
+Set-Content -Path (Join-Path $installer 'Uninstall-Au2M8.ps1') -Value $uninstall -Encoding UTF8
+
+$readme = @'
+Au2M8 Windows build
+
+PORTABLE:
+1. Extract the Portable folder.
+2. Run Au2M8.exe.
+3. This build uses Windows UI Automation for accessible text. Windows OCR may be unavailable because this portable build has no package identity.
+
+INSTALLER (recommended for Windows OCR):
+1. Extract this bundle.
+2. Right-click Installer\\Install-Au2M8.ps1 and choose Run with PowerShell, or run it from PowerShell.
+3. The script trusts the included self-signed build certificate for the current Windows user and installs the MSIX.
+4. Launch Au2M8 from Start.
+
+The included MSIX uses Windows' built-in offline OCR. OCR language packs must already be installed in Windows. The app does not download language packs or send screen contents anywhere.
+
+This development build is self-signed, not a commercial publisher-signed release. Windows may show a publisher warning before installation. Review the scripts and certificate before trusting them.
+
+Recordings remain under Documents\\Au2M8\\Recordings. Uninstalling the app does not delete those files.
+'@
+Set-Content -Path (Join-Path $bundleRoot 'README.txt') -Value $readme -Encoding UTF8
+$zip = Join-Path $OutputDirectory 'Au2M8-Windows-Bundle.zip'
+Remove-Item $zip -Force -ErrorAction SilentlyContinue
+Compress-Archive -Path (Join-Path $bundleRoot '*') -DestinationPath $zip -CompressionLevel Optimal
+Write-Host "Created $zip"
