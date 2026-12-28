@@ -21,6 +21,40 @@
         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.48"/></Trigger>
       </Style.Triggers>
     </Style>
+    <Style x:Key="TransportButtonStyle" TargetType="{x:Type Button}">
+      <Setter Property="Background" Value="#DCEEFF"/>
+      <Setter Property="Foreground" Value="#164A6B"/>
+      <Setter Property="BorderBrush" Value="#A9CEE8"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#C9E4F8"/></Trigger>
+        <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="#B5D8F0"/></Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="SoftStopButtonStyle" TargetType="{x:Type Button}">
+      <Setter Property="Background" Value="#F8E1E6"/>
+      <Setter Property="Foreground" Value="#842B3A"/>
+      <Setter Property="BorderBrush" Value="#E8B9C3"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#F2CDD5"/></Trigger>
+        <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="#EABBC6"/></Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="{x:Type CheckBox}">
+      <Setter Property="Background" Value="#F9E8EB"/>
+      <Setter Property="BorderBrush" Value="#E8C5CC"/>
+      <Setter Property="Padding" Value="5,3"/>
+      <Style.Triggers>
+        <Trigger Property="IsChecked" Value="True">
+          <Setter Property="Background" Value="#E4F2E8"/>
+          <Setter Property="BorderBrush" Value="#B9DCC4"/>
+        </Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+      </Style.Triggers>
+    </Style>
   </Window.Resources>
   <Grid Margin="22">
     <Grid.RowDefinitions>
@@ -41,19 +75,19 @@
       </DockPanel>
     </Border>
     <WrapPanel Grid.Row="1" Margin="0,0,0,14">
-      <Button x:Name="RecordButton" Content="●  Record" Background="#176B4B" Click="Record_Click"/>
-      <Button x:Name="StopButton" Content="■  Stop" Click="Stop_Click" IsEnabled="False"/>
-      <Button x:Name="PlayButton" Content="▶  Play selected" Background="#155B83" Click="Play_Click"/>
-      <Button x:Name="PlaybackStopButton" Content="■  Stop playback" Click="StopPlayback_Click" IsEnabled="False"/>
-      <Button Content="＋  Add to queue" Click="QueueAdd_Click"/>
-      <Button Content="Play queue" Click="QueuePlay_Click"/>
+      <Button x:Name="RecordButton" Content="●  Record" Style="{StaticResource TransportButtonStyle}" Click="Record_Click"/>
+      <Button x:Name="StopButton" Content="■  Stop" Style="{StaticResource SoftStopButtonStyle}" Click="Stop_Click" IsEnabled="False"/>
+      <Button x:Name="PlayButton" Content="▶  Play selected" Style="{StaticResource TransportButtonStyle}" Click="Play_Click"/>
+      <Button x:Name="PlaybackStopButton" Content="■  Stop playback" Style="{StaticResource SoftStopButtonStyle}" Click="StopPlayback_Click" IsEnabled="False"/>
+      <Button Content="＋  Add to queue" Style="{StaticResource TransportButtonStyle}" Click="QueueAdd_Click"/>
+      <Button Content="Play queue" Style="{StaticResource TransportButtonStyle}" Click="QueuePlay_Click"/>
       <TextBlock Text="Queue passes" VerticalAlignment="Center" Margin="8,0,4,0"/>
       <TextBox x:Name="QueuePassesBox" Text="1" Width="42" Padding="5" VerticalContentAlignment="Center"/>
       <Button Content="Save recording" Click="Save_Click"/>
       <Button Content="Load recording" Click="Load_Click"/>
-      <Button Content="Permission profiles" Click="PermissionProfiles_Click" Background="#245F91"/>
-      <Button Content="Revoke AI actions" Click="RevokeAiActions_Click" Background="#A32632"/>
-      <Button Content="Enable AI action gate" Click="EnableAiActions_Click" Background="#176B4B"/>
+      <Button Content="Permission profiles" Click="PermissionProfiles_Click" Background="#174D78" Foreground="White"/>
+      <Button Content="Revoke AI actions" Click="RevokeAiActions_Click" Background="#F8E1E6" Foreground="#842B3A" BorderBrush="#E8B9C3"/>
+      <Button Content="Enable AI action gate" Click="EnableAiActions_Click" Background="#E4F2E8" Foreground="#1F6842" BorderBrush="#B9DCC4"/>
       <Button Content="Help / How to use" Click="Help_Click"/>
     </WrapPanel>
     <Grid Grid.Row="2">
@@ -83,7 +117,7 @@
           <TextBox x:Name="ChatInputBox" Height="64" MinHeight="48" AcceptsReturn="True" TextWrapping="Wrap"
                    VerticalScrollBarVisibility="Auto" Margin="0,6,0,4" ToolTip="Type a message for the local AI assistant."/>
           <WrapPanel Margin="0,2,0,4">
-            <Button x:Name="SendChatButton" Content="Send" Click="SendChat_Click" Background="#DCEEFF"/>
+            <Button x:Name="SendChatButton" Content="Send" Click="SendChat_Click" Background="#174D78" Foreground="White"/>
             <Button x:Name="StopChatButton" Content="Stop" Click="StopChat_Click" IsEnabled="False"/>
             <Button Content="Clear chat" Click="ClearChat_Click"/>
             <Button Content="Delete memory" Click="DeleteChatMemory_Click"/>
@@ -243,7 +277,7 @@
             <Button Content="Add current area" Click="AddMonitorStep_Click"/>
             <Button Content="Remove step" Click="RemoveMonitorStep_Click"/>
             <Button Content="Clear steps" Click="ClearMonitorSteps_Click"/>
-            <Button Content="Run sequence" Click="RunMonitorSequence_Click" Background="#DCEEFF"/>
+            <Button Content="Run sequence" Click="RunMonitorSequence_Click" Style="{StaticResource TransportButtonStyle}"/>
           </WrapPanel>
           <TextBlock Text="Steps run in order. Each waits for its saved area to change (if selected) and become stable, then performs the configured text transfer." FontSize="10" Foreground="#5E7482" TextWrapping="Wrap" Margin="0,0,0,8"/>
           <Separator Margin="0,8,0,10"/>
