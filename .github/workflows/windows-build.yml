@@ -15,6 +15,10 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Generate Windows app icon
+        shell: pwsh
+        run: ./Au2M8/make-icon.ps1
+
       - name: Set up .NET 8
         uses: actions/setup-dotnet@v4
         with:
