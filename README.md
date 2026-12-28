@@ -5,10 +5,11 @@ Au2M8 is a Windows desktop automation app designed to run locally.
 ## Privacy and network policy
 
 - No analytics, telemetry, cloud services, account system, or auto-update mechanism.
-- No network APIs or outbound HTTP calls are included in the application source.
+- The application makes no network connections. The bundled local AI runs as a local `llama-cli.exe` process against a model file on disk; it does not start a server or call a loopback/network API.
+- The GitHub build workflow downloads the model and runtime during packaging, verifies both SHA-256 hashes, and includes them in the release ZIP. Au2M8 does not download them when running.
 - Recordings are JSON files stored under `Documents\\Au2M8\\Recordings`.
-- The project has no third-party NuGet package references.
-- Screen OCR uses the built-in Windows OCR engine in the signed MSIX package; it does not download language packs or send screen contents anywhere. Cloud AI is out of scope unless the user explicitly changes this requirement.
+- The project has no third-party NuGet package references. The release bundle includes the llama.cpp CPU runtime (MIT) and Qwen3-0.6B Q4_0 model (Apache-2.0), with their license files.
+- Screen OCR uses the built-in Windows OCR engine in the signed MSIX package; it does not download language packs or send screen contents anywhere. Cloud AI is out of scope.
 
 ## Current foundation
 
@@ -30,7 +31,7 @@ Au2M8 is a Windows desktop automation app designed to run locally.
 - The text reader and transfer path operate locally and do not read or overwrite the clipboard.
 - Each recording can store an ordered monitor sequence of multiple screen rectangles, each with its own stable duration and optional wait-for-change setting. Run the sequence to monitor area 1, then area 2, and so on within the same saved recording.
 - Optional trigger to play the selected recording or playback queue after the sampled region changes and then remains visually unchanged for the chosen duration. The monitor samples 256 pixels every 500 ms; it can miss changes between sample points, and change-first mode waits indefinitely until a sampled change occurs (use Cancel wait to stop it).
-- Sky-blue Au2M8 identity.
+- Local AI chat using the bundled Qwen3-0.6B Q4_0 model and llama.cpp CPU runtime; Send/Stop controls; local conversation memory with Clear chat and Delete memory controls. Chat memory is stored under `%LOCALAPPDATA%\\Au2M8\\ChatMemory.json`.
 
 ## Build and distribution (Windows)
 
@@ -41,16 +42,16 @@ dotnet build .\\Au2M8\\Au2M8.csproj -c Release
 dotnet publish .\\Au2M8\\Au2M8.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-The published app is self-contained. The build uses the .NET SDK and Windows desktop targeting packs; end-user execution does not require a separate .NET installation. GitHub Actions creates a release bundle containing a portable ZIP and a signed MSIX installer. The MSIX gives the WPF desktop app package identity for Windows OCR. The build uses a temporary self-signed certificate; the installer script trusts that certificate for the current Windows user before installing. This is a development signing certificate, not a verified commercial publisher identity.
+The published app is self-contained. The build uses the .NET SDK and Windows desktop targeting packs; end-user execution does not require a separate .NET installation. GitHub Actions creates a release bundle containing a portable ZIP and a signed MSIX installer. Both include the bundled CPU AI runtime and model. The MSIX gives the WPF desktop app package identity for Windows OCR; its installer copies the model/runtime into `%LOCALAPPDATA%\\Au2M8`. The build uses a temporary self-signed certificate; the installer requests administrator approval, shows the certificate thumbprint, and requires the user to type `TRUST` before adding it to Local Machine\\Trusted People. This is a development signing certificate, not a verified commercial publisher identity.
 
 ## Current limitations
 
-This is an evolving source foundation, not a finished installer. Pixel-based screen monitoring is separate from text reading: it detects sampled visual changes and stability, not meaning. UI Automation can only read content that an application exposes through Windows accessibility providers; some editors, canvases, remote desktops, custom-rendered controls, and graphics-only content may expose little or no text. The current reader inspects accessible scrollable controls at a set of horizontal/vertical positions, reads exposed descendant text at each viewport, and restores the prior scroll position, but this is not a guarantee that every off-screen item in every application was exposed. The portable ZIP does not have package identity and may not be able to use Windows.Media.Ocr; install the MSIX build for that feature. Windows OCR uses languages already installed on the PC. It does not download language packs. Automatic text transfer is enabled by default after a monitored region becomes stable; Request Approval can be enabled to preview and approve each transfer. Transfer sends Unicode keyboard input to the selected destination window and requires the intended input field to retain focus. It does not use the clipboard. These features and the keyboard/mouse hooks still need interactive testing on a user's desktop. Mouse playback acts on the live desktop. After starting playback, use the three-second countdown to switch to the intended target app. New recordings are blocked if the foreground process does not match a process captured during recording; this process-name check is a guardrail, not exact window or control targeting.
+This is an evolving source foundation, not a finished installer. Pixel-based screen monitoring is separate from text reading: it detects sampled visual changes and stability, not meaning. UI Automation can only read content that an application exposes through Windows accessibility providers; some editors, canvases, remote desktops, custom-rendered controls, and graphics-only content may expose little or no text. The current reader inspects accessible scrollable controls at a set of horizontal/vertical positions, reads exposed descendant text at each viewport, and restores the prior scroll position, but this is not a guarantee that every off-screen item in every application was exposed. The portable ZIP does not have package identity and may not be able to use Windows.Media.Ocr; install the MSIX build for that feature. Windows OCR uses languages already installed on the PC. It does not download language packs. The bundled Qwen3-0.6B model is deliberately small and CPU-only; response quality and speed are limited compared with larger models and depend on the PC. The local model is not a substitute for a larger cloud assistant. Automatic text transfer is enabled by default after a monitored region becomes stable; Request Approval can be enabled to preview and approve each transfer. Transfer sends Unicode keyboard input to the selected destination window and requires the intended input field to retain focus. It does not use the clipboard. These features and the keyboard/mouse hooks still need interactive testing on a user's desktop. Mouse playback acts on the live desktop. After starting playback, use the three-second countdown to switch to the intended target app. New recordings are blocked if the foreground process does not match a process captured during recording; this process-name check is a guardrail, not exact window or control targeting.
 
 
 ## Automated Windows build
 
-Every push to `main` starts a Windows CI build. The workflow compiles the WPF project and publishes a self-contained x64 build as a GitHub Actions artifact. This gives us a real Windows compile check; it does not replace interactive testing of mouse/keyboard hooks on a user's desktop.
+Every push to `main` starts a Windows CI build. The workflow compiles the WPF project, publishes a self-contained x64 build, downloads and hash-verifies the local AI runtime/model, creates the portable ZIP and signed MSIX, and uploads the combined bundle as a GitHub Actions artifact. This gives us a real Windows compile and packaging check; it does not replace interactive testing of mouse/keyboard hooks or on-device model performance.
 
 
 ## Windows app icon
