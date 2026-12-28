@@ -1041,7 +1041,7 @@ public partial class MainWindow : Window
             "1. Record: click Record, perform the actions in the target app, then return to Au2M8 and click Stop. " +
             "The recording appears in the list.\n\n" +
             "2. Keyboard: enable Record keyboard input before recording only when needed. It captures keys in other apps, " +
-            "so never use it while entering passwords or private information. F12 is reserved for emergency stop.\n\n" +
+            "so never use it while entering passwords or private information. F12 stops playback; Ctrl+Alt+Esc is the global emergency stop.\n\n" +
             "3. Save and load: select a recording, then use Save recording or Load recording. Files stay in your " +
             "Documents\\Au2M8\\Recordings folder unless you choose another location in Save As.\n\n" +
             "4. Playback: select a recording and click Play selected. New recordings remember the process names " +
@@ -1073,7 +1073,7 @@ public partial class MainWindow : Window
             "11. AI desktop actions: choose a permission profile, then explicitly enable the AI action gate. " +
             "The local model can request screen reading, mouse movement/clicks, keyboard text, and a limited allowlist of navigation/editing key presses. Each request " +
             "is checked against the active profile. Revoke AI actions locks the gate immediately; it starts locked " +
-            "after every app launch. Arbitrary scripts, shell commands, deletion, and file writes are not available " +
+            "after every app launch. Ctrl+Alt+Esc globally revokes AI actions and requests cancellation of playback, screen monitoring, and AI generation; F12 stops playback only. Arbitrary scripts, shell commands, deletion, and file writes are not available " +
             "to the chat model.\n\n" +
             "Offline and privacy: Au2M8 is designed to run locally. Recordings are stored on this PC. Chat memory " +
             "is stored as plain text under LocalAppData\\Au2M8; do not enter passwords. The local model does not connect to a network or cloud service. Developer diagnostics are opt-in and local only; they omit screen/text/recording/chat/file content. Keyboard " +
