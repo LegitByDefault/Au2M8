@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
@@ -150,7 +151,8 @@ public sealed class MouseRecorder
                     continue;
                 }
 
-                Native.SetCursorPos(e.X, e.Y);
+                if (!Native.SetCursorPos(e.X, e.Y))
+                    throw new Win32Exception(Marshal.GetLastWin32Error(), $"Windows could not move the pointer to ({e.X}, {e.Y}).");
                 uint flag = e.Kind switch
                 {
                     "LeftDown" => Native.MouseEventFLeftDown, "LeftUp" => Native.MouseEventFLeftUp,
@@ -169,7 +171,10 @@ public sealed class MouseRecorder
         finally
         {
             // Never leave a key or mouse button held if F12 or cancellation interrupts playback.
-            foreach (var key in heldKeys.Values) SendKey(key, true);
+            foreach (var key in heldKeys.Values)
+            {
+                try { SendKey(key, true); } catch { /* Best-effort release during cancellation or failure. */ }
+            }
             foreach (var button in heldMouse)
             {
                 uint up = button switch
@@ -179,7 +184,10 @@ public sealed class MouseRecorder
                     "Middle" => Native.MouseEventFMiddleUp,
                     _ => 0
                 };
-                if (up != 0) SendMouse(up, 0);
+                if (up != 0)
+                {
+                    try { SendMouse(up, 0); } catch { /* Best-effort release during cancellation or failure. */ }
+                }
             }
         }
     }
@@ -200,7 +208,8 @@ public sealed class MouseRecorder
                 }
             }
         };
-        Native.SendInput(1, new[] { input }, Marshal.SizeOf<Native.INPUT>());
+        if (Native.SendInput(1, new[] { input }, Marshal.SizeOf<Native.INPUT>()) != 1)
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Windows rejected a simulated keyboard input event.");
     }
 
     private static void SendMouse(uint flag, int wheelDelta)
@@ -217,7 +226,8 @@ public sealed class MouseRecorder
                 }
             }
         };
-        Native.SendInput(1, new[] { input }, Marshal.SizeOf<Native.INPUT>());
+        if (Native.SendInput(1, new[] { input }, Marshal.SizeOf<Native.INPUT>()) != 1)
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Windows rejected a simulated mouse input event.");
     }
 }
 
