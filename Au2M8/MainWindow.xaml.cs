@@ -353,11 +353,38 @@ public partial class MainWindow : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        if (RecordingsList.SelectedItem is not RecordingItem item) return;
+        if (RecordingsList.SelectedItem is not RecordingItem item)
+        {
+            StatusText.Text = "Select a recording to save.";
+            return;
+        }
+
         var safeName = string.Concat(item.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-        var path = Path.Combine(SaveFolder, safeName + ".json");
-        File.WriteAllText(path, JsonSerializer.Serialize(item, JsonOptions()));
-        StatusText.Text = $"Saved locally: {path}";
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Save Au2M8 recording",
+            InitialDirectory = SaveFolder,
+            FileName = safeName + ".json",
+            DefaultExt = ".json",
+            AddExtension = true,
+            Filter = "Au2M8 recording (*.json)|*.json",
+            OverwritePrompt = true
+        };
+
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(dialog.FileName)!);
+            File.WriteAllText(dialog.FileName, JsonSerializer.Serialize(item, JsonOptions()));
+            StatusText.Text = $"Saved locally: {dialog.FileName}";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Could not save recording: {ex.Message}";
+            MessageBox.Show(this, ex.Message, "Could not save recording",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void Load_Click(object sender, RoutedEventArgs e)
