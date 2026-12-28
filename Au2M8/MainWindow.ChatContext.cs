@@ -205,7 +205,7 @@ public partial class MainWindow
         var info = new FileInfo(path);
         if (info.Length > 2_000_000) return "[File omitted: larger than 2 MB]";
         var value = File.ReadAllText(path);
-        if (value.IndexOf('\\0') >= 0) return "[File omitted: appears to be binary]";
+        if (value.IndexOf('\0') >= 0) return "[File omitted: appears to be binary]";
         return value.Length <= maxChars ? value : value[..maxChars] + Environment.NewLine + "[File excerpt truncated]";
     }
 
