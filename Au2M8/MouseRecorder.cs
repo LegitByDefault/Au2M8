@@ -138,7 +138,7 @@ public sealed class MouseRecorder
             foreach (var e in events)
             {
                 if (!keepGoing() || cancellationToken.IsCancellationRequested) break;
-                await Task.Delay((int)Math.Clamp(e.DelayMs, 0, 5000), cancellationToken);
+                await Task.Delay((int)Math.Clamp(e.DelayMs, 0, 300000), cancellationToken);
                 if (!keepGoing() || cancellationToken.IsCancellationRequested) break;
 
                 if (e.Kind is "KeyDown" or "KeyUp")
