@@ -128,6 +128,14 @@ public partial class MainWindow : Window
     private async Task PlayRecording(RecordingItem item)
     {
         if (_playing || item.Events.Count == 0) return;
+        var validationError = ValidateRecording(item);
+        if (validationError is not null)
+        {
+            StatusText.Text = "Playback blocked: recording data is invalid or unsupported.";
+            MessageBox.Show(this, validationError, "Recording validation failed",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         if (SafeModeCheck.IsChecked == true)
         {
             var answer = MessageBox.Show(this,
@@ -149,6 +157,34 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { StatusText.Text = $"Playback stopped: {ex.Message}"; }
         finally { _playing = false; _playbackCts?.Dispose(); _playbackCts = null; PlayButton.IsEnabled = true; PlaybackStopButton.IsEnabled = false; }
+    }
+
+    private static string? ValidateRecording(RecordingItem item)
+    {
+        if (item.Events.Count > 100000)
+            return "This recording contains more than 100,000 events. Playback was blocked as a safety precaution.";
+
+        var allowedKinds = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "Move", "LeftDown", "LeftUp", "RightDown", "RightUp",
+            "MiddleDown", "MiddleUp", "Wheel", "KeyDown", "KeyUp"
+        };
+        for (var index = 0; index < item.Events.Count; index++)
+        {
+            var e = item.Events[index];
+            if (e is null || !allowedKinds.Contains(e.Kind))
+                return $"Event {index + 1} has an unknown or missing action type.";
+            if (e.DelayMs < 0 || e.DelayMs > 300000)
+                return $"Event {index + 1} has an invalid delay. Each delay must be between 0 and 5 minutes.";
+            if (e.Kind is "KeyDown" or "KeyUp")
+            {
+                if (e.KeyCode is < 1 or > 255 || e.ScanCode is < 0 or > 255)
+                    return $"Event {index + 1} contains an invalid keyboard code.";
+            }
+            else if (e.X is < -100000 or > 100000 || e.Y is < -100000 or > 100000)
+                return $"Event {index + 1} contains invalid pointer coordinates.";
+        }
+        return null;
     }
 
     private void StopPlayback_Click(object sender, RoutedEventArgs e)
