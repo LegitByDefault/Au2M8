@@ -169,8 +169,9 @@ public static class AiActionExecutor
         if (IsLocked) throw new UnauthorizedAccessException("AI action access was revoked while awaiting approval.");
         var refreshed = AiPermissionBroker.Evaluate(action, path);
         if (refreshed.Outcome == AiPermissionOutcome.Denied ||
+            !string.Equals(refreshed.ProfileName, decision.ProfileName, StringComparison.OrdinalIgnoreCase) ||
             (refreshed.Outcome == AiPermissionOutcome.ApprovalRequired && decision.Outcome != AiPermissionOutcome.ApprovalRequired))
-            throw new UnauthorizedAccessException("The active permission profile changed before execution.");
+            throw new UnauthorizedAccessException("The active permission profile changed before execution. Review and approve the action again.");
     }
 
     private static Native.INPUT UnicodeInput(char value, bool keyUp) => new()
