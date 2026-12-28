@@ -172,7 +172,12 @@ public partial class MainWindow : Window
                 foreach (var item in queuedItems)
                 {
                     if (_queueStopRequested) break;
-                    await PlayRecording(item);
+                    var completed = await PlayRecording(item);
+                    if (!completed)
+                    {
+                        _queueStopRequested = true;
+                        break;
+                    }
                     if (_queueStopRequested) break;
                 }
             }
@@ -187,23 +192,27 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task PlayRecording(RecordingItem item)
+    private async Task<bool> PlayRecording(RecordingItem item)
     {
-        if (_playing || item.Events.Count == 0) return;
+        if (_playing || item.Events.Count == 0) return false;
         var validationError = ValidateRecording(item);
         if (validationError is not null)
         {
             StatusText.Text = "Playback blocked: recording data is invalid or unsupported.";
             MessageBox.Show(this, validationError, "Recording validation failed",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+            return false;
         }
         if (SafeModeCheck.IsChecked == true)
         {
             var answer = MessageBox.Show(this,
                 $"This will control your live mouse and keyboard for '{item.Name}'. Make sure the intended app is active and save any work first. {(_hotkeyAvailable ? "F12 stops playback." : "WARNING: F12 emergency stop is unavailable; use the app Stop control.")} Continue?",
                 "Confirm automation playback", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-            if (answer != MessageBoxResult.Yes) return;
+            if (answer != MessageBoxResult.Yes)
+            {
+                StatusText.Text = $"Queue stopped: playback of '{item.Name}' was not approved.";
+                return false;
+            }
         }
         _playing = true;
         _playbackCts = new CancellationTokenSource();
@@ -215,9 +224,15 @@ public partial class MainWindow : Window
         try
         {
             await MouseRecorder.PlayAsync(item.Events, () => _playing, _playbackCts.Token);
-            StatusText.Text = "Playback finished.";
+            var completed = _playing && !_playbackCts.IsCancellationRequested;
+            StatusText.Text = completed ? "Playback finished." : "Playback was stopped.";
+            return completed;
         }
-        catch (Exception ex) { StatusText.Text = $"Playback stopped: {ex.Message}"; }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Playback stopped: {ex.Message}";
+            return false;
+        }
         finally { _playing = false; _playbackCts?.Dispose(); _playbackCts = null; PlayButton.IsEnabled = true; PlaybackStopButton.IsEnabled = false; }
     }
 
