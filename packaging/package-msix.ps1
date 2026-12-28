@@ -114,9 +114,6 @@ $package = Join-Path $here 'Au2M8.msix'
 $bundleRoot = Split-Path -Parent $here
 $portable = Join-Path $bundleRoot 'Portable'
 $localRoot = Join-Path $env:LOCALAPPDATA 'Au2M8'
-New-Item -ItemType Directory -Force -Path (Join-Path $localRoot 'Runtime'), (Join-Path $localRoot 'Models') | Out-Null
-Copy-Item (Join-Path $portable 'Runtime\\*') (Join-Path $localRoot 'Runtime') -Recurse -Force
-Copy-Item (Join-Path $portable 'Models\\*') (Join-Path $localRoot 'Models') -Recurse -Force
 $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
@@ -130,6 +127,9 @@ Write-Host "Thumbprint: $($certificate.Thumbprint)"
 $confirmation = Read-Host 'Only continue if this certificate came with the Au2M8 bundle you intended to install. Type TRUST to proceed'
 if ($confirmation -cne 'TRUST') { throw 'Certificate trust was not approved; no package was installed.' }
 Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $localRoot 'Runtime'), (Join-Path $localRoot 'Models') | Out-Null
+Copy-Item (Join-Path $portable 'Runtime\*') (Join-Path $localRoot 'Runtime') -Recurse -Force
+Copy-Item (Join-Path $portable 'Models\*') (Join-Path $localRoot 'Models') -Recurse -Force
 Add-AppxPackage -Path $package
 Write-Host 'Au2M8 is installed. Launch it from the Windows Start menu.'
 '@
