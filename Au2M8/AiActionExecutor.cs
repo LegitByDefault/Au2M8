@@ -100,6 +100,8 @@ public static class AiActionExecutor
         for (var offset = 0; offset < text.Length; offset++)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (IsLocked)
+                throw new UnauthorizedAccessException("AI keyboard access was revoked during text input.");
             var codeUnit = text[offset];
             var inputs = new[]
             {
