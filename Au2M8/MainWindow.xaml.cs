@@ -301,6 +301,12 @@ public partial class MainWindow : Window
             MessageBox.Show(this, "Enter whole numbers for X, Y, width, height, and stable seconds.", "Invalid screen region");
             return;
         }
+        if (seconds is < 1 or > 1800)
+        {
+            MessageBox.Show(this, "Stable seconds must be between 1 and 1800 (30 minutes).", "Invalid stable duration");
+            return;
+        }
+
         var selected = RecordingsList.SelectedItem as RecordingItem;
         if (PlayAfterStableCheck.IsChecked == true && PlayQueueAfterStableCheck.IsChecked != true && selected is null)
         {
@@ -321,7 +327,8 @@ public partial class MainWindow : Window
         {
             StatusText.Text = "Starting local screen monitor…";
             await ScreenRegionMonitor.WaitUntilStableAsync(
-                x, y, width, height, TimeSpan.FromSeconds(seconds), _monitorCts.Token, progress);
+                x, y, width, height, TimeSpan.FromSeconds(seconds), _monitorCts.Token, progress,
+                WaitForChangeCheck.IsChecked == true);
             StatusText.Text = "Screen region is stable.";
             if (PlayQueueAfterStableCheck.IsChecked == true)
                 await PlayQueueAsync();
