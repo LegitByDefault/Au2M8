@@ -16,6 +16,7 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _playbackCts;
     private CancellationTokenSource? _monitorCts;
     private HwndSource? _source;
+    private bool _hotkeyAvailable;
     private const int HotkeyId = 0xA282;
     private const int WmHotkey = 0x0312;
     private static readonly string SaveFolder = Path.Combine(
@@ -36,7 +37,9 @@ public partial class MainWindow : Window
     {
         _source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
         _source?.AddHook(WndProc);
-        Native.RegisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId, 0, 0x7B);
+        _hotkeyAvailable = Native.RegisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId, 0, 0x7B);
+        if (!_hotkeyAvailable)
+            StatusText.Text = "Warning: F12 emergency stop could not be registered. Close conflicting hotkey apps before playback.";
     }
 
     private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
@@ -113,14 +116,16 @@ public partial class MainWindow : Window
         if (SafeModeCheck.IsChecked == true)
         {
             var answer = MessageBox.Show(this,
-                $"This will control your live mouse and keyboard for '{item.Name}'. Make sure the intended app is active and save any work first. F12 stops playback. Continue?",
+                $"This will control your live mouse and keyboard for '{item.Name}'. Make sure the intended app is active and save any work first. {(_hotkeyAvailable ? "F12 stops playback." : "WARNING: F12 emergency stop is unavailable; use the app Stop control.")} Continue?",
                 "Confirm automation playback", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (answer != MessageBoxResult.Yes) return;
         }
         _playing = true;
         _playbackCts = new CancellationTokenSource();
         PlayButton.IsEnabled = false;
-        StatusText.Text = $"Playing '{item.Name}'. F12 stops immediately.";
+        StatusText.Text = _hotkeyAvailable
+            ? $"Playing '{item.Name}'. F12 stops immediately."
+            : $"Playing '{item.Name}'. WARNING: F12 emergency stop unavailable; use Stop.";
         try
         {
             await MouseRecorder.PlayAsync(item.Events, () => _playing, _playbackCts.Token);
