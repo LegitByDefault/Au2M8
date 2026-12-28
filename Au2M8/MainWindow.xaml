@@ -90,7 +90,7 @@
           </WrapPanel>
           <TextBlock x:Name="ChatMemoryStatusText" Text="Local AI model not yet initialized." FontSize="10"
                      Foreground="#5E7482" TextWrapping="Wrap" Margin="0,0,0,8"/>
-          <Expander Header="CHAT CONTEXT PANELS — numbered reference frames" IsExpanded="True" Margin="0,4,0,8">
+          <Expander Header="CHAT CONTEXT PANELS — numbered reference frames" IsExpanded="False" Margin="0,4,0,8">
             <StackPanel Margin="4,6,4,4">
               <TextBlock Text="These panels are supplied to the local model with each message. Your instructions and notes remain separate from AI Notes." TextWrapping="Wrap" FontSize="10" Foreground="#526D7C" Margin="0,0,0,8"/>
               <GroupBox Header="01 · AI NOTES (assistant-owned)" Margin="0,0,0,6">
@@ -196,13 +196,22 @@
       </Border>
       <Border Grid.Column="2" Background="White" BorderBrush="#D7E6EF" BorderThickness="1" CornerRadius="12" Padding="16">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel>
+        <TabControl>
+          <TabItem Header="Recordings">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
+              <StackPanel>
           <TextBlock Text="RECORDING LIBRARY" FontWeight="Bold" FontSize="13" Margin="0,0,0,6"/>
           <TextBlock Text="Choose a saved recording. Use the recording buttons above to save or load; selected-recording details and monitor steps appear below." FontSize="11" Foreground="#425B6B" TextWrapping="Wrap" Margin="0,0,0,6"/>
           <ComboBox x:Name="RecordingsList" SelectionChanged="RecordingsList_SelectionChanged" DisplayMemberPath="Name" MinWidth="180" Margin="0,0,0,6" ToolTip="Choose the recording to inspect, edit, save, or play."/>
           <Border Background="#EDF4F8" CornerRadius="8" Padding="10" Margin="0,0,0,12">
             <TextBlock x:Name="RecordingDetailsText" Text="No recording selected." TextWrapping="Wrap" FontSize="12"/>
           </Border>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+          <TabItem Header="Smart Actions">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
+              <StackPanel>
           <TextBlock Text="SMART ACTIONS" FontWeight="Bold" FontSize="13" Margin="0,0,0,12"/>
           <TextBlock Text="Wait for a chosen screen region to change and/or become stable. All sampling stays local." TextWrapping="Wrap" Margin="0,0,0,12"/>
           <CheckBox x:Name="SafeModeCheck" Content="Confirm before playback (recommended)" IsChecked="True" Margin="0,4,0,10"/>
@@ -252,6 +261,12 @@
           <TextBlock x:Name="TextReadCoverageText" Text="Text recognition has not run." FontSize="10" Foreground="#5E7482" TextWrapping="Wrap" Margin="0,5,0,8"/>
           <Separator Margin="0,6,0,12"/>
           <Separator Margin="0,8,0,10"/>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+          <TabItem Header="Queue">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
+              <StackPanel>
           <DockPanel Margin="0,0,0,8">
             <TextBlock Text="PLAYBACK QUEUE" FontWeight="Bold" FontSize="12" VerticalAlignment="Center"/>
             <TextBlock x:Name="QueueCountText" DockPanel.Dock="Right" Text="0 items" Foreground="#526D7C" FontSize="11" VerticalAlignment="Center"/>
@@ -267,6 +282,12 @@
           <Separator Margin="0,8,0,10"/>
 
           <Separator Margin="0,6,0,12"/>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+          <TabItem Header="Privacy &amp; Diagnostics">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
+              <StackPanel>
           <TextBlock Text="CURRENT BUILD" FontWeight="Bold" FontSize="12"/>
           <TextBlock Text="Mouse + optional keyboard recording and playback" TextWrapping="Wrap" Margin="0,4,0,0"/>
           <TextBlock Text="F12 = stop playback · Ctrl+Alt+Esc = global emergency stop" Foreground="#426579" Margin="0,8,0,0" TextWrapping="Wrap"/>
@@ -275,7 +296,10 @@
           <CheckBox x:Name="DeveloperDiagnosticsCheck" Content="Enable technical error / crash logs" IsThreeState="False" Margin="0,6,0,4" Checked="DeveloperDiagnostics_Toggled" Unchecked="DeveloperDiagnostics_Toggled"/>
           <Button Content="Open diagnostics folder" Click="OpenDiagnosticsFolder_Click" HorizontalAlignment="Left"/>
           <TextBlock Text="Opt-in. Logs stay on this PC and exclude screen contents, typed text, recordings, chat prompts, and file contents. No upload or telemetry." FontSize="10" Foreground="#526D7C" TextWrapping="Wrap" Margin="0,5,0,0"/>
-        </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+        </TabControl>
         </ScrollViewer>
       </Border>
     </Grid>
