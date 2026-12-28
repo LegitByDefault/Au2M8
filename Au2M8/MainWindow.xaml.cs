@@ -123,6 +123,7 @@ public partial class MainWindow : Window
         _playing = true;
         _playbackCts = new CancellationTokenSource();
         PlayButton.IsEnabled = false;
+        PlaybackStopButton.IsEnabled = true;
         StatusText.Text = _hotkeyAvailable
             ? $"Playing '{item.Name}'. F12 stops immediately."
             : $"Playing '{item.Name}'. WARNING: F12 emergency stop unavailable; use Stop.";
@@ -132,7 +133,13 @@ public partial class MainWindow : Window
             StatusText.Text = "Playback finished.";
         }
         catch (Exception ex) { StatusText.Text = $"Playback stopped: {ex.Message}"; }
-        finally { _playing = false; _playbackCts?.Dispose(); _playbackCts = null; PlayButton.IsEnabled = true; }
+        finally { _playing = false; _playbackCts?.Dispose(); _playbackCts = null; PlayButton.IsEnabled = true; PlaybackStopButton.IsEnabled = false; }
+    }
+
+    private void StopPlayback_Click(object sender, RoutedEventArgs e)
+    {
+        StopPlayback();
+        StatusText.Text = "Stopping playback…";
     }
 
     private void StopPlayback()
