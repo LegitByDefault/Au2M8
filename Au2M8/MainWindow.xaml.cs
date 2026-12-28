@@ -32,7 +32,7 @@ public partial class MainWindow : Window
         RecordingsList.ItemsSource = _recordings;
         QueueList.ItemsSource = _queue;
         UpdateQueueCount();
-        _recorder.EventAdded += (_, _) => Dispatcher.BeginInvoke(new Action(UpdateCount));
+        _recorder.EventAdded += (_, _) => Dispatcher.BeginInvoke(new Action(() => UpdateCount()));
         Loaded += OnLoaded;
         Closed += (_, _) => { _monitorCts?.Cancel(); _playbackCts?.Cancel(); _recorder.Stop(); Native.UnregisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId); };
         LoadSavedRecordings();
