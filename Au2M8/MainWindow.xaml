@@ -174,7 +174,7 @@
                     <Button Content="Remove selected" Click="RemoveChatReference_Click"/>
                   </WrapPanel>
                   <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
-                    <ItemsControl x:Name="ChatReferencesList">
+                    <ListBox x:Name="ChatReferencesList" MinHeight="55" MaxHeight="180">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate>
                           <Border BorderBrush="#D7E6EF" BorderThickness="0,0,0,1" Padding="4">
