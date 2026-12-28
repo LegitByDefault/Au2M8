@@ -12,6 +12,8 @@ public partial class MainWindow
     private async Task<string> ProcessAiActionDirectivesAsync(string answer, CancellationToken cancellationToken)
     {
         var matches = AiActionDirectiveRegex.Matches(answer);
+        if (!_aiEnabled && matches.Count > 0)
+            return AiActionDirectiveRegex.Replace(answer, "[Action blocked: the AI master switch is OFF.]").Trim();
         if (matches.Count == 0) return answer;
         if (matches.Count > 2)
             return AiActionDirectiveRegex.Replace(answer, "[Action blocked: too many action requests in one response (maximum two).]");
