@@ -173,7 +173,7 @@
                     <Button Content="Remove selected" Click="RemoveChatReference_Click"/>
                   </WrapPanel>
                   <ScrollViewer MaxHeight="110" VerticalScrollBarVisibility="Auto">
-                    <ListBox x:Name="ChatFolderReferencesList" MinHeight="48" MaxHeight="110">
+                    <ListBox x:Name="ChatFolderReferencesList" MinHeight="48" MaxHeight="110" SelectionChanged="ChatFolderReference_SelectionChanged">
                       <ListBox.ItemTemplate>
                         <DataTemplate>
                           <Border BorderBrush="#D7E6EF" BorderThickness="0,0,0,1" Padding="4">
@@ -209,7 +209,7 @@
                     <Button Content="Remove selected" Click="RemoveChatReference_Click"/>
                   </WrapPanel>
                   <ScrollViewer MaxHeight="110" VerticalScrollBarVisibility="Auto">
-                    <ListBox x:Name="ChatFileReferencesList" MinHeight="48" MaxHeight="110">
+                    <ListBox x:Name="ChatFileReferencesList" MinHeight="48" MaxHeight="110" SelectionChanged="ChatFileReference_SelectionChanged">
                       <ListBox.ItemTemplate>
                         <DataTemplate>
                           <Border BorderBrush="#D7E6EF" BorderThickness="0,0,0,1" Padding="4">
