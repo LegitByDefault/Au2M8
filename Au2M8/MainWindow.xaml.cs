@@ -464,6 +464,31 @@ public partial class MainWindow : Window
         CountText.Text = $"{item?.Events.Count ?? 0} events";
     }
 
+    private void Help_Click(object sender, RoutedEventArgs e)
+    {
+        const string help =
+            "Au2M8 — Quick guide\n\n" +
+            "1. Record: click Record, perform the actions in the target app, then return to Au2M8 and click Stop. " +
+            "The recording appears in the list.\n\n" +
+            "2. Keyboard: enable Record keyboard input before recording only when needed. It captures keys in other apps, " +
+            "so never use it while entering passwords or private information. F12 is reserved for emergency stop.\n\n" +
+            "3. Save and load: select a recording, then use Save recording or Load recording. Files stay in your " +
+            "Documents\\Au2M8\\Recordings folder unless you choose another location in Save As.\n\n" +
+            "4. Playback: select a recording and click Play selected. Playback can move the live pointer, click, " +
+            "scroll, and type. Save your work and check the target app first. Keep confirmation mode enabled.\n\n" +
+            "5. Queue: select recordings and add them to the queue. Set passes from 1 to 100, then click Play queue. " +
+            "The queue stops if playback is declined, invalid, interrupted, or fails. F12 or Stop playback cancels it.\n\n" +
+            "6. Screen trigger: select an area with the mouse or enter primary-display coordinates. Set how long it " +
+            "must remain unchanged. Optionally wait for a sampled change first, then play a selected recording or queue. " +
+            "Cancel wait stops monitoring. It samples 256 pixels every 500 ms; it does not perform OCR or understand text.\n\n" +
+            "Offline and privacy: Au2M8 is designed to run locally. Recordings are stored on this PC. Keyboard " +
+            "recordings may contain sensitive input; review and delete them when no longer needed.\n\n" +
+            "Limitations: window targeting, OCR/text recognition, and an editable multi-step workflow designer are " +
+            "not implemented yet. Screen monitoring is a basic sampled-pixel trigger, not a guarantee that an app " +
+            "has finished loading or that a particular message appeared.";
+        MessageBox.Show(this, help, "Au2M8 Help", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
     private static JsonSerializerOptions JsonOptions() => new() { WriteIndented = true };
 }
 
