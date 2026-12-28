@@ -50,7 +50,7 @@ $manifest = @'
   <Properties>
     <DisplayName>Au2M8</DisplayName>
     <PublisherDisplayName>LegitByDefault</PublisherDisplayName>
-    <Logo>Assets\\StoreLogo.png</Logo>
+    <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
   <Dependencies>
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
@@ -59,7 +59,7 @@ $manifest = @'
   <Applications>
     <Application Id="Au2M8" Executable="Au2M8.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements DisplayName="Au2M8" Description="Offline desktop automation" BackgroundColor="#0099F5"
-                          Square150x150Logo="Assets\\Square150x150Logo.png" Square44x44Logo="Assets\\Square44x44Logo.png" />
+                          Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
       <Extensions>
         <desktop:Extension Category="windows.fullTrustProcess" Executable="Au2M8.exe">
           <desktop:FullTrustProcess />
@@ -72,15 +72,15 @@ $manifest = @'
 '@
 Set-Content -Path (Join-Path $stage 'AppxManifest.xml') -Value $manifest -Encoding UTF8
 
-$makeAppx = Get-ChildItem "${env:ProgramFiles(x86)}\\Windows Kits\\10\\bin\\*\\x64\\MakeAppx.exe" | Sort-Object FullName -Descending | Select-Object -First 1
-$signTool = Get-ChildItem "${env:ProgramFiles(x86)}\\Windows Kits\\10\\bin\\*\\x64\\SignTool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+$makeAppx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\MakeAppx.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+$signTool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\SignTool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
 if (-not $makeAppx -or -not $signTool) { throw 'Windows SDK MakeAppx.exe or SignTool.exe was not found.' }
 
 $msix = Join-Path $installer 'Au2M8.msix'
 & $makeAppx.FullName pack /d $stage /p $msix /o
 if ($LASTEXITCODE -ne 0) { throw "MakeAppx failed with exit code $LASTEXITCODE." }
 
-$certificate = New-SelfSignedCertificate -Type Custom -Subject 'CN=Au2M8 Local Build' -FriendlyName 'Au2M8 Local Build Signing' -CertStoreLocation 'Cert:\\CurrentUser\\My' -KeyUsage DigitalSignature -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3') -NotAfter (Get-Date).AddYears(3)
+$certificate = New-SelfSignedCertificate -Type Custom -Subject 'CN=Au2M8 Local Build' -FriendlyName 'Au2M8 Local Build Signing' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyUsage DigitalSignature -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3') -NotAfter (Get-Date).AddYears(3)
 $password = ConvertTo-SecureString -String 'Au2M8BuildOnly' -Force -AsPlainText
 $pfx = Join-Path $OutputDirectory 'Au2M8-signing.pfx'
 Export-PfxCertificate -Cert $certificate -FilePath $pfx -Password $password | Out-Null
@@ -96,8 +96,8 @@ $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $certificate = Join-Path $here 'Au2M8.cer'
 $package = Join-Path $here 'Au2M8.msix'
-Import-Certificate -FilePath $certificate -CertStoreLocation 'Cert:\\CurrentUser\\TrustedPeople' | Out-Null
-Import-Certificate -FilePath $certificate -CertStoreLocation 'Cert:\\CurrentUser\\Root' | Out-Null
+Import-Certificate -FilePath $certificate -CertStoreLocation 'Cert:\CurrentUser\TrustedPeople' | Out-Null
+Import-Certificate -FilePath $certificate -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
 Add-AppxPackage -Path $package
 Write-Host 'Au2M8 is installed. Launch it from the Windows Start menu.'
 '@
@@ -105,7 +105,7 @@ Set-Content -Path (Join-Path $installer 'Install-Au2M8.ps1') -Value $install -En
 
 $uninstall = @'
 Get-AppxPackage -Name 'LegitByDefault.Au2M8' | Remove-AppxPackage
-Write-Host 'Au2M8 has been uninstalled. Your Documents\\Au2M8 recordings were not deleted.'
+Write-Host 'Au2M8 has been uninstalled. Your Documents\Au2M8 recordings were not deleted.'
 '@
 Set-Content -Path (Join-Path $installer 'Uninstall-Au2M8.ps1') -Value $uninstall -Encoding UTF8
 
@@ -119,7 +119,7 @@ PORTABLE:
 
 INSTALLER (recommended for Windows OCR):
 1. Extract this bundle.
-2. Right-click Installer\\Install-Au2M8.ps1 and choose Run with PowerShell, or run it from PowerShell.
+2. Right-click Installer\Install-Au2M8.ps1 and choose Run with PowerShell, or run it from PowerShell.
 3. The script trusts the included self-signed build certificate for the current Windows user and installs the MSIX.
 4. Launch Au2M8 from Start.
 
@@ -127,7 +127,7 @@ The included MSIX uses Windows' built-in offline OCR. OCR language packs must al
 
 This development build is self-signed, not a commercial publisher-signed release. Windows may show a publisher warning before installation. Review the scripts and certificate before trusting them.
 
-Recordings remain under Documents\\Au2M8\\Recordings. Uninstalling the app does not delete those files.
+Recordings remain under Documents\Au2M8\Recordings. Uninstalling the app does not delete those files.
 '@
 Set-Content -Path (Join-Path $bundleRoot 'README.txt') -Value $readme -Encoding UTF8
 $zip = Join-Path $OutputDirectory 'Au2M8-Windows-Bundle.zip'
