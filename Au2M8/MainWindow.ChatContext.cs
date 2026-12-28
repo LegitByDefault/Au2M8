@@ -121,6 +121,7 @@ public partial class MainWindow
     private void ChatPanelToggle_Click(object sender, System.Windows.RoutedEventArgs e) => SaveChatContext();
 
     private void SaveUserNotes_Click(object sender, System.Windows.RoutedEventArgs e) => SaveChatContext();
+    private void SaveChatSystemPrompt_Click(object sender, System.Windows.RoutedEventArgs e) => SaveChatContext();
     private void SaveHardlineInstructions_Click(object sender, System.Windows.RoutedEventArgs e) => SaveChatContext();
 
     private void AddChatFolder_Click(object sender, System.Windows.RoutedEventArgs e)
