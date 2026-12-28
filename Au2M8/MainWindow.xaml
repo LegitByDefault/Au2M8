@@ -4,6 +4,24 @@
         Title="Au2M8" Height="760" Width="980" MinHeight="700" MinWidth="880"
         WindowStartupLocation="CenterScreen" Background="#F4F9FC"
         Foreground="#142B3A">
+  <Window.Resources>
+    <Style TargetType="{x:Type Button}">
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Background" Value="#155B83"/>
+      <Setter Property="BorderBrush" Value="#0D4568"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="11,7"/>
+      <Setter Property="Margin" Value="3"/>
+      <Setter Property="MinHeight" Value="32"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#0B466B"/></Trigger>
+        <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="#07334F"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.48"/></Trigger>
+      </Style.Triggers>
+    </Style>
+  </Window.Resources>
   <Grid Margin="22">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
@@ -23,9 +41,9 @@
       </DockPanel>
     </Border>
     <WrapPanel Grid.Row="1" Margin="0,0,0,14">
-      <Button x:Name="RecordButton" Content="●  Record" Background="#D9F5E6" Click="Record_Click"/>
+      <Button x:Name="RecordButton" Content="●  Record" Background="#176B4B" Click="Record_Click"/>
       <Button x:Name="StopButton" Content="■  Stop" Click="Stop_Click" IsEnabled="False"/>
-      <Button x:Name="PlayButton" Content="▶  Play selected" Background="#DCEEFF" Click="Play_Click"/>
+      <Button x:Name="PlayButton" Content="▶  Play selected" Background="#155B83" Click="Play_Click"/>
       <Button x:Name="PlaybackStopButton" Content="■  Stop playback" Click="StopPlayback_Click" IsEnabled="False"/>
       <Button Content="＋  Add to queue" Click="QueueAdd_Click"/>
       <Button Content="Play queue" Click="QueuePlay_Click"/>
@@ -33,9 +51,9 @@
       <TextBox x:Name="QueuePassesBox" Text="1" Width="42" Padding="5" VerticalContentAlignment="Center"/>
       <Button Content="Save recording" Click="Save_Click"/>
       <Button Content="Load recording" Click="Load_Click"/>
-      <Button Content="Permission profiles" Click="PermissionProfiles_Click" Background="#E7F1FF"/>
-      <Button Content="Revoke AI actions" Click="RevokeAiActions_Click" Background="#FCE4E4"/>
-      <Button Content="Enable AI action gate" Click="EnableAiActions_Click" Background="#E5F3E9"/>
+      <Button Content="Permission profiles" Click="PermissionProfiles_Click" Background="#245F91"/>
+      <Button Content="Revoke AI actions" Click="RevokeAiActions_Click" Background="#A32632"/>
+      <Button Content="Enable AI action gate" Click="EnableAiActions_Click" Background="#176B4B"/>
       <Button Content="Help / How to use" Click="Help_Click"/>
     </WrapPanel>
     <Grid Grid.Row="2">
@@ -126,6 +144,16 @@
           <Separator Margin="0,8,0,10"/>
           <TextBlock Text="LOCAL AI CHAT (ON THIS PC)" FontWeight="Bold" FontSize="12"/>
           <TextBlock Text="Bundled Qwen3 model runs on the CPU through llama.cpp. Prompts and chat memory stay on this PC; no cloud or network connection is used. Saved memory is plain text, so do not enter passwords." FontSize="10" Foreground="#5E7482" TextWrapping="Wrap" Margin="0,4,0,6"/>
+          <Expander Header="SYSTEM PROMPT · show / edit AI instructions" IsExpanded="False" Margin="0,4,0,6">
+            <StackPanel Margin="4,6,4,6">
+              <TextBlock Text="This is the base instruction sent to the local model. You can edit it, save it locally, or restore the built-in default. Keep it concise; long prompts use more context and can slow responses." TextWrapping="Wrap" FontSize="11" Foreground="#425B6B" Margin="0,0,0,6"/>
+              <TextBox x:Name="ChatSystemPromptBox" MinHeight="110" MaxHeight="220" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+              <WrapPanel Margin="0,6,0,0">
+                <Button Content="Save prompt" Click="SaveUserNotes_Click"/>
+                <Button Content="Restore built-in prompt" Click="ResetChatSystemPrompt_Click"/>
+              </WrapPanel>
+            </StackPanel>
+          </Expander>
           <TextBox x:Name="ChatHistoryBox" Height="150" MinHeight="90" IsReadOnly="True" AcceptsReturn="True"
                    TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                    Background="#F7FAFC" BorderBrush="#D7E6EF"/>
