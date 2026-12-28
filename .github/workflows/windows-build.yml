@@ -30,9 +30,13 @@ jobs:
       - name: Publish self-contained Windows x64 app
         run: dotnet publish .\Au2M8\Au2M8.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o .\artifacts\Au2M8-win-x64
 
-      - name: Upload build artifact
+      - name: Package portable ZIP and signed MSIX installer
+        shell: pwsh
+        run: ./packaging/package-msix.ps1 -PublishDirectory .\\artifacts\\Au2M8-win-x64 -OutputDirectory .\\artifacts
+
+      - name: Upload Windows release bundle
         uses: actions/upload-artifact@v4
         with:
-          name: Au2M8-win-x64
-          path: artifacts/Au2M8-win-x64/
+          name: Au2M8-Windows-Bundle
+          path: artifacts/Au2M8-Windows-Bundle.zip
           if-no-files-found: error
