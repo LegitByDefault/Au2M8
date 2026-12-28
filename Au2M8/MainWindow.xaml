@@ -32,6 +32,7 @@
       <TextBox x:Name="QueuePassesBox" Text="1" Width="42" Padding="5" VerticalContentAlignment="Center"/>
       <Button Content="Save recording" Click="Save_Click"/>
       <Button Content="Load recording" Click="Load_Click"/>
+      <Button Content="Help / How to use" Click="Help_Click"/>
     </WrapPanel>
     <Grid Grid.Row="2">
       <Grid.ColumnDefinitions>
