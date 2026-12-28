@@ -13,6 +13,7 @@ public partial class MainWindow : Window
     private readonly MouseRecorder _recorder = new();
     private RecordingItem? _current;
     private bool _playing;
+    private CancellationTokenSource? _playbackCts;
     private HwndSource? _source;
     private const int HotkeyId = 0xA282;
     private const int WmHotkey = 0x0312;
@@ -116,18 +117,23 @@ public partial class MainWindow : Window
             if (answer != MessageBoxResult.Yes) return;
         }
         _playing = true;
+        _playbackCts = new CancellationTokenSource();
         PlayButton.IsEnabled = false;
         StatusText.Text = $"Playing '{item.Name}'. F12 stops immediately.";
         try
         {
-            await MouseRecorder.PlayAsync(item.Events, () => !_playing);
+            await MouseRecorder.PlayAsync(item.Events, () => _playing, _playbackCts.Token);
             StatusText.Text = "Playback finished.";
         }
         catch (Exception ex) { StatusText.Text = $"Playback stopped: {ex.Message}"; }
-        finally { _playing = false; PlayButton.IsEnabled = true; }
+        finally { _playing = false; _playbackCts?.Dispose(); _playbackCts = null; PlayButton.IsEnabled = true; }
     }
 
-    private void StopPlayback() => _playing = false;
+    private void StopPlayback()
+    {
+        _playing = false;
+        _playbackCts?.Cancel();
+    }
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
