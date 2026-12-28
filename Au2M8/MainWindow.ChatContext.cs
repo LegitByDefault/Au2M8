@@ -407,7 +407,7 @@ public partial class MainWindow
         if (_chatContext.IncludeHardlineInstructions) { builder.AppendLine("HARDLINE INSTRUCTIONS:"); builder.AppendLine(_chatContext.HardlineInstructions); }
 
         RefreshDueChatReferenceContent(force: true);
-        var remainingChars = 48000;
+        var remainingChars = 5000;
         foreach (var reference in _chatContext.References.Where(r => r.IncludeInPrompt))
         {
             if (remainingChars <= 0) break;
