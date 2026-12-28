@@ -80,7 +80,7 @@ $msix = Join-Path $installer 'Au2M8.msix'
 & $makeAppx.FullName pack /d $stage /p $msix /o
 if ($LASTEXITCODE -ne 0) { throw "MakeAppx failed with exit code $LASTEXITCODE." }
 
-$certificate = New-SelfSignedCertificate -Type Custom -Subject 'CN=Au2M8 Local Build' -FriendlyName 'Au2M8 Local Build Signing' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyExportPolicy Exportable -KeyUsage DigitalSignature -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3') -NotAfter (Get-Date).AddYears(3)
+$certificate = New-SelfSignedCertificate -Type Custom -Subject 'CN=Au2M8 Local Build' -FriendlyName 'Au2M8 Local Build Signing' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyExportPolicy Exportable -KeyUsage DigitalSignature -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}') -NotAfter (Get-Date).AddYears(3)
 $password = ConvertTo-SecureString -String 'Au2M8BuildOnly' -Force -AsPlainText
 $pfx = Join-Path $OutputDirectory 'Au2M8-signing.pfx'
 Export-PfxCertificate -Cert $certificate -FilePath $pfx -Password $password | Out-Null
@@ -115,7 +115,18 @@ Write-Host 'Au2M8 is installed. Launch it from the Windows Start menu.'
 Set-Content -Path (Join-Path $installer 'Install-Au2M8.ps1') -Value $install -Encoding UTF8
 
 $uninstall = @'
+$ErrorActionPreference = 'Stop'
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$certificatePath = Join-Path $here 'Au2M8.cer'
+$principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $arguments -Wait
+    exit
+}
 Get-AppxPackage -Name 'LegitByDefault.Au2M8' | Remove-AppxPackage
+$certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
+Remove-Item -Path "Cert:\LocalMachine\TrustedPeople\$($certificate.Thumbprint)" -ErrorAction SilentlyContinue
 Write-Host 'Au2M8 has been uninstalled. Your Documents\Au2M8 recordings were not deleted.'
 '@
 Set-Content -Path (Join-Path $installer 'Uninstall-Au2M8.ps1') -Value $uninstall -Encoding UTF8
