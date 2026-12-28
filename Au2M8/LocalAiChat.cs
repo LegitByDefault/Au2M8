@@ -101,16 +101,17 @@ public static class LocalAiChat
 
             await process.WaitForExitAsync(cancellationToken);
             var error = await errorTask;
-            if (process.ExitCode != 0)
+            var answer = output.ToString().Trim();
+            if (string.IsNullOrWhiteSpace(answer))
             {
                 var detail = error.Length > 1800 ? error[^1800..] : error;
                 throw new InvalidOperationException(
-                    $"The local AI process exited with code {process.ExitCode}. {detail}".Trim());
+                    $"The local AI process returned no answer (exit code {process.ExitCode}). {detail}".Trim());
             }
 
-            var answer = output.ToString().Trim();
-            if (string.IsNullOrWhiteSpace(answer))
-                throw new InvalidOperationException("The local model returned an empty response. Check the bundled model and runtime.");
+            // Some llama.cpp Windows builds return a non-zero status after successfully
+            // emitting a complete single-turn answer. Preserve usable local output; an
+            // empty response remains a hard failure above.
             return answer;
         }
         catch (OperationCanceledException)
