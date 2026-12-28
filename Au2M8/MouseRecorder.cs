@@ -131,50 +131,92 @@ public sealed class MouseRecorder
 
     public static async Task PlayAsync(IReadOnlyList<MouseEventData> events, Func<bool> keepGoing, CancellationToken cancellationToken = default)
     {
-        foreach (var e in events)
+        var heldKeys = new Dictionary<int, MouseEventData>();
+        var heldMouse = new HashSet<string>();
+        try
         {
-            if (!keepGoing() || cancellationToken.IsCancellationRequested) break;
-            await Task.Delay((int)Math.Clamp(e.DelayMs, 0, 5000), cancellationToken);
-            if (!keepGoing() || cancellationToken.IsCancellationRequested) break;
+            foreach (var e in events)
+            {
+                if (!keepGoing() || cancellationToken.IsCancellationRequested) break;
+                await Task.Delay((int)Math.Clamp(e.DelayMs, 0, 5000), cancellationToken);
+                if (!keepGoing() || cancellationToken.IsCancellationRequested) break;
 
-            if (e.Kind is "KeyDown" or "KeyUp")
-            {
-                var keyInput = new Native.INPUT
+                if (e.Kind is "KeyDown" or "KeyUp")
                 {
-                    type = Native.InputKeyboard,
-                    U = new Native.InputUnion
-                    {
-                        ki = new Native.KEYBDINPUT
-                        {
-                            wVk = (ushort)e.KeyCode,
-                            wScan = (ushort)e.ScanCode,
-                            dwFlags = (e.Kind == "KeyUp" ? Native.KeyEventFKeyUp : 0) |
-                                      (e.KeyExtended ? Native.KeyEventFExtendedKey : 0)
-                        }
-                    }
-                };
-                Native.SendInput(1, new[] { keyInput }, Marshal.SizeOf<Native.INPUT>());
-                continue;
-            }
+                    SendKey(e, e.Kind == "KeyUp");
+                    if (e.Kind == "KeyDown") heldKeys[e.KeyCode] = e;
+                    else heldKeys.Remove(e.KeyCode);
+                    continue;
+                }
 
-            Native.SetCursorPos(e.X, e.Y);
-            uint flag = e.Kind switch
-            {
-                "LeftDown" => Native.MouseEventFLeftDown, "LeftUp" => Native.MouseEventFLeftUp,
-                "RightDown" => Native.MouseEventFRightDown, "RightUp" => Native.MouseEventFRightUp,
-                "MiddleDown" => Native.MouseEventFMiddleDown, "MiddleUp" => Native.MouseEventFMiddleUp,
-                "Wheel" => Native.MouseEventFWheel, _ => 0
-            };
-            if (flag != 0)
-            {
-                var input = new Native.INPUT
+                Native.SetCursorPos(e.X, e.Y);
+                uint flag = e.Kind switch
                 {
-                    type = Native.InputMouse,
-                    U = new Native.InputUnion { mi = new Native.MOUSEINPUT { dwFlags = flag, mouseData = unchecked((uint)e.WheelDelta) } }
+                    "LeftDown" => Native.MouseEventFLeftDown, "LeftUp" => Native.MouseEventFLeftUp,
+                    "RightDown" => Native.MouseEventFRightDown, "RightUp" => Native.MouseEventFRightUp,
+                    "MiddleDown" => Native.MouseEventFMiddleDown, "MiddleUp" => Native.MouseEventFMiddleUp,
+                    "Wheel" => Native.MouseEventFWheel, _ => 0
                 };
-                Native.SendInput(1, new[] { input }, Marshal.SizeOf<Native.INPUT>());
+                if (flag != 0)
+                {
+                    SendMouse(flag, e.WheelDelta);
+                    if (e.Kind.EndsWith("Down", StringComparison.Ordinal)) heldMouse.Add(e.Kind[..^4]);
+                    if (e.Kind.EndsWith("Up", StringComparison.Ordinal)) heldMouse.Remove(e.Kind[..^2]);
+                }
             }
         }
+        finally
+        {
+            // Never leave a key or mouse button held if F12 or cancellation interrupts playback.
+            foreach (var key in heldKeys.Values) SendKey(key, true);
+            foreach (var button in heldMouse)
+            {
+                var up = button switch
+                {
+                    "Left" => Native.MouseEventFLeftUp,
+                    "Right" => Native.MouseEventFRightUp,
+                    "Middle" => Native.MouseEventFMiddleUp,
+                    _ => 0
+                };
+                if (up != 0) SendMouse(up, 0);
+            }
+        }
+    }
+
+    private static void SendKey(MouseEventData e, bool keyUp)
+    {
+        var input = new Native.INPUT
+        {
+            type = Native.InputKeyboard,
+            U = new Native.InputUnion
+            {
+                ki = new Native.KEYBDINPUT
+                {
+                    wVk = (ushort)e.KeyCode,
+                    wScan = (ushort)e.ScanCode,
+                    dwFlags = (keyUp ? Native.KeyEventFKeyUp : 0) |
+                              (e.KeyExtended ? Native.KeyEventFExtendedKey : 0)
+                }
+            }
+        };
+        Native.SendInput(1, new[] { input }, Marshal.SizeOf<Native.INPUT>());
+    }
+
+    private static void SendMouse(uint flag, int wheelDelta)
+    {
+        var input = new Native.INPUT
+        {
+            type = Native.InputMouse,
+            U = new Native.InputUnion
+            {
+                mi = new Native.MOUSEINPUT
+                {
+                    dwFlags = flag,
+                    mouseData = flag == Native.MouseEventFWheel ? unchecked((uint)wheelDelta) : 0
+                }
+            }
+        };
+        Native.SendInput(1, new[] { input }, Marshal.SizeOf<Native.INPUT>());
     }
 }
 
