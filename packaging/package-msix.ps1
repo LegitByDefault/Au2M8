@@ -80,7 +80,7 @@ $msix = Join-Path $installer 'Au2M8.msix'
 & $makeAppx.FullName pack /d $stage /p $msix /o
 if ($LASTEXITCODE -ne 0) { throw "MakeAppx failed with exit code $LASTEXITCODE." }
 
-$certificate = New-SelfSignedCertificate -Type Custom -Subject 'CN=Au2M8 Local Build' -FriendlyName 'Au2M8 Local Build Signing' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyUsage DigitalSignature -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3') -NotAfter (Get-Date).AddYears(3)
+$certificate = New-SelfSignedCertificate -Type Custom -Subject 'CN=Au2M8 Local Build' -FriendlyName 'Au2M8 Local Build Signing' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyExportPolicy Exportable -KeyUsage DigitalSignature -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3') -NotAfter (Get-Date).AddYears(3)
 $password = ConvertTo-SecureString -String 'Au2M8BuildOnly' -Force -AsPlainText
 $pfx = Join-Path $OutputDirectory 'Au2M8-signing.pfx'
 Export-PfxCertificate -Cert $certificate -FilePath $pfx -Password $password | Out-Null
