@@ -1016,7 +1016,12 @@ public partial class MainWindow : Window
             "countdown and leave its intended input field focused. Automatic transfer after stability is enabled by " +
             "default; enable Request Approval to preview and approve each transfer. Text is sent as Unicode keyboard " +
             "input without using the clipboard.\n\n" +
-            "Offline and privacy: Au2M8 is designed to run locally. Recordings are stored on this PC. Keyboard " +
+            "9. Local AI chat: type a question and click Send. The bundled Qwen3 model runs on the CPU through " +
+            "llama.cpp; Stop cancels generation. Clear chat clears the visible session but keeps saved memory. " +
+            "Delete memory permanently deletes the local chat-memory file under LocalAppData\\Au2M8. The model " +
+            "is small and intended for basic assistance; it is less capable than larger models.\n\n" +
+            "Offline and privacy: Au2M8 is designed to run locally. Recordings are stored on this PC. Chat memory " +
+            "is stored under LocalAppData\\Au2M8. The local model does not connect to a network or cloud service. Keyboard " +
             "recordings may contain sensitive input; review and delete them when no longer needed.\n\n" +
             "Limitations: accessible text depends on what each app exposes to Windows UI Automation. If no " +
             "accessible text is found, the MSIX-installed build tries Windows offline OCR using an installed " +
