@@ -84,6 +84,17 @@
             <Button x:Name="MonitorStopButton" Content="Cancel wait" Click="MonitorStop_Click" IsEnabled="False"/>
           </WrapPanel>
           <TextBlock Text="Drag on the screen to choose an area, or enter coordinates manually. This samples 256 pixels every 0.5 seconds; it does not read text or understand meaning. If change-first is enabled, the wait can continue indefinitely until a change occurs. Use Cancel wait to stop it." Foreground="#5E7482" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,8"/>
+          <Separator Margin="0,8,0,10"/>
+          <TextBlock Text="SCREEN TEXT RECOGNITION &amp; TRANSFER" FontWeight="Bold" FontSize="12" Margin="0,0,0,6"/>
+          <TextBlock Text="Read accessible text from the selected rectangle and inspect nested scrollable controls. The reader does not use the clipboard." TextWrapping="Wrap" FontSize="11" Foreground="#5E7482" Margin="0,0,0,6"/>
+          <Button x:Name="ReadScreenTextButton" Content="Read text in selected area" Click="ReadScreenText_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+          <Button x:Name="ChooseTextDestinationButton" Content="Choose destination app (3-second switch)" Click="ChooseTextDestination_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+          <TextBlock x:Name="TextDestinationStatus" Text="Destination: not selected" FontSize="11" Foreground="#426579" TextWrapping="Wrap" Margin="0,0,0,6"/>
+          <CheckBox x:Name="RequestTextApprovalCheck" Content="Request Approval before text transfer" IsChecked="False" Margin="0,2,0,6"/>
+          <Button x:Name="TransferScreenTextButton" Content="Transfer recognized text" Click="TransferScreenText_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+          <TextBlock Text="Recognized text / review" FontSize="11" FontWeight="Bold" Margin="0,4,0,4"/>
+          <TextBox x:Name="RecognizedTextBox" Height="120" MinHeight="70" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+          <TextBlock x:Name="TextReadCoverageText" Text="Text recognition has not run." FontSize="10" Foreground="#5E7482" TextWrapping="Wrap" Margin="0,5,0,8"/>
           <Separator Margin="0,6,0,12"/>
           <Separator Margin="0,8,0,10"/>
           <DockPanel Margin="0,0,0,8">
