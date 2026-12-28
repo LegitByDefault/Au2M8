@@ -28,6 +28,8 @@
       <Button x:Name="PlaybackStopButton" Content="■  Stop playback" Click="StopPlayback_Click" IsEnabled="False"/>
       <Button Content="＋  Add to queue" Click="QueueAdd_Click"/>
       <Button Content="Play queue" Click="QueuePlay_Click"/>
+      <TextBlock Text="Queue passes" VerticalAlignment="Center" Margin="8,0,4,0"/>
+      <TextBox x:Name="QueuePassesBox" Text="1" Width="42" Padding="5" VerticalContentAlignment="Center"/>
       <Button Content="Save recording" Click="Save_Click"/>
       <Button Content="Load recording" Click="Load_Click"/>
     </WrapPanel>
