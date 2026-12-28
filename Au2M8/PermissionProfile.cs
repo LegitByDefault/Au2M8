@@ -19,7 +19,6 @@ public sealed class PermissionProfile
     public bool LaunchManageApps { get; set; }
     public bool RunScripts { get; set; }
     public bool ChangeSystemSettings { get; set; }
-    public bool NetworkAccess { get; set; }
     public bool RequireApprovalForDestructiveActions { get; set; } = true;
     public string AllowedFolders { get; set; } = "";
 
@@ -29,7 +28,7 @@ public sealed class PermissionProfile
         ScreenReading = ScreenReading, MouseControl = MouseControl, KeyboardControl = KeyboardControl,
         ReadFiles = ReadFiles, CreateEditFiles = CreateEditFiles, MoveCopyFiles = MoveCopyFiles,
         DeleteFiles = DeleteFiles, AccessWholeDrives = AccessWholeDrives, LaunchManageApps = LaunchManageApps,
-        RunScripts = RunScripts, ChangeSystemSettings = ChangeSystemSettings, NetworkAccess = NetworkAccess,
+        RunScripts = RunScripts, ChangeSystemSettings = ChangeSystemSettings,
         RequireApprovalForDestructiveActions = RequireApprovalForDestructiveActions, AllowedFolders = AllowedFolders
     };
 }
@@ -88,12 +87,12 @@ public static class PermissionProfileStore
         var restricted = new PermissionProfile
         {
             Name = "Restricted", Description = "Read-only assistance. No desktop input or file changes.",
-            IsBuiltIn = true, ScreenReading = true, ReadFiles = true,
+            IsBuiltIn = true,
             RequireApprovalForDestructiveActions = true
         };
         var desktop = restricted.Copy("Desktop Assistant", true);
         desktop.Description = "Screen reading and desktop input. No file or system changes.";
-        desktop.MouseControl = true; desktop.KeyboardControl = true;
+        desktop.ScreenReading = true; desktop.MouseControl = true; desktop.KeyboardControl = true;
         var files = desktop.Copy("File Assistant", true);
         files.Description = "Work with files in approved folders. Deletion requires approval.";
         files.ReadFiles = true; files.CreateEditFiles = true; files.MoveCopyFiles = true;
