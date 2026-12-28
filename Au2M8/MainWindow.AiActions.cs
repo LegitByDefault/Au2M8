@@ -35,7 +35,8 @@ public partial class MainWindow
                     "mouse.move" => await ExecuteMouseMoveDirectiveAsync(root, cancellationToken),
                     "mouse.click" => await ExecuteMouseClickDirectiveAsync(root, cancellationToken),
                     "keyboard.type" => await ExecuteKeyboardTypeDirectiveAsync(root, cancellationToken),
-                    _ => throw new InvalidOperationException("Unsupported action type. Allowed: screen.read, mouse.move, mouse.click, keyboard.type.")
+                    "keyboard.press" => await ExecuteKeyboardPressDirectiveAsync(root, cancellationToken),
+                    _ => throw new InvalidOperationException("Unsupported action type. Allowed: screen.read, mouse.move, mouse.click, keyboard.type, keyboard.press.")
                 };
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -92,6 +93,31 @@ public partial class MainWindow
         if (text.Length > 10000) throw new InvalidOperationException("One AI keyboard action is limited to 10,000 characters.");
         await AiActionExecutor.TypeTextAsync(text, ApproveAiActionAsync, cancellationToken);
         return $"[Typed {text.Length} character(s) through the permission-gated keyboard.]";
+    }
+
+    private async Task<string> ExecuteKeyboardPressDirectiveAsync(JsonElement root, CancellationToken cancellationToken)
+    {
+        var key = root.TryGetProperty("key", out var keyElement) ? keyElement.GetString() ?? "" : "";
+        var virtualKey = key switch
+        {
+            "Enter" => (ushort)0x0D,
+            "Tab" => (ushort)0x09,
+            "Escape" => (ushort)0x1B,
+            "Backspace" => (ushort)0x08,
+            "Delete" => (ushort)0x2E,
+            "Space" => (ushort)0x20,
+            "Up" => (ushort)0x26,
+            "Down" => (ushort)0x28,
+            "Left" => (ushort)0x25,
+            "Right" => (ushort)0x27,
+            "Home" => (ushort)0x24,
+            "End" => (ushort)0x23,
+            "PageUp" => (ushort)0x21,
+            "PageDown" => (ushort)0x22,
+            _ => throw new InvalidOperationException("Unsupported key. Allowed: Enter, Tab, Escape, Backspace, Delete, Space, Up, Down, Left, Right, Home, End, PageUp, PageDown.")
+        };
+        await AiActionExecutor.PressKeyAsync(virtualKey, ApproveAiActionAsync, cancellationToken);
+        return $"[Pressed {key} through the permission-gated keyboard.]";
     }
 
     private static int GetInt(JsonElement root, string name, int fallback)
