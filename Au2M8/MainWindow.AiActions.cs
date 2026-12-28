@@ -41,6 +41,7 @@ public partial class MainWindow
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                DeveloperDiagnostics.WriteException("AiActionDirective", ex);
                 result = "[Action not executed: " + ex.Message + "]";
             }
 
