@@ -22,8 +22,8 @@ Au2M8 is a Windows desktop automation app designed to run locally.
 - Visible playback queue with add, remove-selected, and clear controls; queue edits are applied to the next run while an active run uses a fixed snapshot.
 - Playback queue with a user-selected repeat count (1–100 passes) and a stop control.
 - F12 emergency stop during playback.
-- Local screen-region stability monitoring using sampled pixels on the primary display.
-- Optional trigger to play the selected recording or the playback queue after the sampled region remains visually unchanged for the chosen duration.
+- Local screen-region monitoring using sampled pixels on the primary display, with optional wait-for-change followed by wait-until-stable behavior.
+- Optional trigger to play the selected recording or playback queue after the sampled region changes and then remains visually unchanged for the chosen duration.
 - Sky-blue Au2M8 identity.
 
 ## Build (Windows)
@@ -39,7 +39,7 @@ The published app is self-contained. The build uses the .NET SDK and Windows des
 
 ## Current limitations
 
-This is an initial source foundation, not a finished installer. OCR/text recognition, automatic window targeting, and repeat-until-condition workflow editing remain future work. Screen monitoring now supports dragging a rectangle over the primary display or entering pixel coordinates manually. It samples pixels locally and detects sampled visual stability, not text or semantic state. These features and the keyboard/mouse hooks still need Windows build and interactive testing. Mouse playback acts on the live desktop; only run a recording when the target application and screen are in the expected state.
+This is an initial source foundation, not a finished installer. OCR/text recognition, automatic window targeting, and repeat-until-condition workflow editing remain future work. Screen monitoring now supports dragging a rectangle over the primary display or entering pixel coordinates manually. It samples pixels locally and detects sampled visual changes and stability, not text or semantic state. These features and the keyboard/mouse hooks still need Windows build and interactive testing. Mouse playback acts on the live desktop; only run a recording when the target application and screen are in the expected state.
 
 
 ## Automated Windows build
