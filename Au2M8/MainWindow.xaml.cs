@@ -105,6 +105,11 @@ public partial class MainWindow : Window
 
     private async void QueuePlay_Click(object sender, RoutedEventArgs e)
     {
+        await PlayQueueAsync();
+    }
+
+    private async Task PlayQueueAsync()
+    {
         if (_queuePlaying) return;
         if (_queue.Count == 0)
         {
@@ -233,9 +238,14 @@ public partial class MainWindow : Window
             return;
         }
         var selected = RecordingsList.SelectedItem as RecordingItem;
-        if (PlayAfterStableCheck.IsChecked == true && selected is null)
+        if (PlayAfterStableCheck.IsChecked == true && PlayQueueAfterStableCheck.IsChecked != true && selected is null)
         {
             MessageBox.Show(this, "Select a recording first, or turn off 'Play selected recording when stable'.", "No recording selected");
+            return;
+        }
+        if (PlayQueueAfterStableCheck.IsChecked == true && _queue.Count == 0)
+        {
+            MessageBox.Show(this, "Add at least one recording to the queue, or turn off 'Play queue when stable'.", "Queue is empty");
             return;
         }
 
@@ -249,7 +259,9 @@ public partial class MainWindow : Window
             await ScreenRegionMonitor.WaitUntilStableAsync(
                 x, y, width, height, TimeSpan.FromSeconds(seconds), _monitorCts.Token, progress);
             StatusText.Text = "Screen region is stable.";
-            if (PlayAfterStableCheck.IsChecked == true && selected is not null)
+            if (PlayQueueAfterStableCheck.IsChecked == true)
+                await PlayQueueAsync();
+            else if (PlayAfterStableCheck.IsChecked == true && selected is not null)
                 await PlayRecording(selected);
         }
         catch (OperationCanceledException)
