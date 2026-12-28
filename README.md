@@ -13,6 +13,8 @@ Au2M8 is a Windows desktop automation app designed to run locally.
 ## Current foundation
 
 - Global mouse recording: movement, left/right/middle clicks, and wheel.
+- Optional keyboard recording (off by default); when enabled it records keys in other applications, so do not record passwords or other sensitive input.
+- Playback confirmation in safety mode; F12 emergency stop.
 - Playback of selected recordings.
 - Local JSON save/load.
 - Simple playback queue.
@@ -32,4 +34,4 @@ The published app is self-contained. The build uses the .NET SDK and Windows des
 
 ## Current limitations
 
-This is an initial source foundation, not a finished installer. Screen-region selection, OCR/visual-change waits, keyboard capture, repeat-until-condition workflows, and polished safety confirmations are still to be implemented and tested on Windows. Mouse playback acts on the live desktop; only run a recording when the target application and screen are in the expected state.
+This is an initial source foundation, not a finished installer. Screen-region selection, OCR/visual-change waits, repeat-until-condition workflows, and polished safety controls are still to be implemented and tested on Windows. Keyboard capture and playback confirmation are implemented in source but have not yet been compiled or tested on Windows. Mouse playback acts on the live desktop; only run a recording when the target application and screen are in the expected state.
