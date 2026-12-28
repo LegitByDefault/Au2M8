@@ -1,0 +1,174 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Interop;
+
+namespace Au2M8;
+
+public partial class MainWindow : Window
+{
+    private readonly ObservableCollection<RecordingItem> _recordings = new();
+    private readonly ObservableCollection<RecordingItem> _queue = new();
+    private readonly MouseRecorder _recorder = new();
+    private RecordingItem? _current;
+    private bool _playing;
+    private HwndSource? _source;
+    private const int HotkeyId = 0xA282;
+    private const int WmHotkey = 0x0312;
+    private static readonly string SaveFolder = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Au2M8", "Recordings");
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        Directory.CreateDirectory(SaveFolder);
+        RecordingsList.ItemsSource = _recordings;
+        _recorder.EventAdded += (_, _) => Dispatcher.Invoke(UpdateCount);
+        Loaded += OnLoaded;
+        Closed += (_, _) => { _recorder.Stop(); Native.UnregisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId); };
+        LoadSavedRecordings();
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        _source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
+        _source?.AddHook(WndProc);
+        Native.RegisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId, 0, 0x7B);
+    }
+
+    private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
+    {
+        if (msg == WmHotkey && wParam.ToInt32() == HotkeyId)
+        {
+            StopPlayback();
+            handled = true;
+        }
+        return 0;
+    }
+
+    private void Record_Click(object sender, RoutedEventArgs e)
+    {
+        _current = new RecordingItem { Name = $"Recording {DateTime.Now:yyyy-MM-dd HH-mm-ss}" };
+        _recorder.Start();
+        RecordButton.IsEnabled = false;
+        StopButton.IsEnabled = true;
+        StatusText.Text = "Recording mouse actions… Press Stop when finished.";
+    }
+
+    private void Stop_Click(object sender, RoutedEventArgs e)
+    {
+        _recorder.Stop();
+        RecordButton.IsEnabled = true;
+        StopButton.IsEnabled = false;
+        if (_current is not null)
+        {
+            _current.Events = _recorder.Events.ToList();
+            _recordings.Insert(0, _current);
+            RecordingsList.SelectedItem = _current;
+        }
+        StatusText.Text = "Recording stopped.";
+        UpdateCount();
+    }
+
+    private async void Play_Click(object sender, RoutedEventArgs e)
+    {
+        if (RecordingsList.SelectedItem is RecordingItem item)
+            await PlayRecording(item);
+    }
+
+    private void QueueAdd_Click(object sender, RoutedEventArgs e)
+    {
+        if (RecordingsList.SelectedItem is RecordingItem item)
+        {
+            _queue.Add(item);
+            StatusText.Text = $"Added '{item.Name}' to queue ({_queue.Count} item(s)).";
+        }
+    }
+
+    private async void QueuePlay_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var item in _queue.ToArray())
+        {
+            if (!_playing) await PlayRecording(item);
+            else break;
+        }
+    }
+
+    private async Task PlayRecording(RecordingItem item)
+    {
+        if (_playing || item.Events.Count == 0) return;
+        _playing = true;
+        PlayButton.IsEnabled = false;
+        StatusText.Text = $"Playing '{item.Name}'. F12 stops immediately.";
+        try
+        {
+            await MouseRecorder.PlayAsync(item.Events, () => !_playing);
+            StatusText.Text = "Playback finished.";
+        }
+        catch (Exception ex) { StatusText.Text = $"Playback stopped: {ex.Message}"; }
+        finally { _playing = false; PlayButton.IsEnabled = true; }
+    }
+
+    private void StopPlayback() => _playing = false;
+
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        if (RecordingsList.SelectedItem is not RecordingItem item) return;
+        var safeName = string.Concat(item.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+        var path = Path.Combine(SaveFolder, safeName + ".json");
+        File.WriteAllText(path, JsonSerializer.Serialize(item, JsonOptions()));
+        StatusText.Text = $"Saved locally: {path}";
+    }
+
+    private void Load_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            InitialDirectory = SaveFolder, Filter = "Au2M8 recording (*.json)|*.json",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            var item = JsonSerializer.Deserialize<RecordingItem>(File.ReadAllText(dialog.FileName), JsonOptions());
+            if (item is null) throw new InvalidDataException("The file did not contain a recording.");
+            _recordings.Insert(0, item);
+            RecordingsList.SelectedItem = item;
+            StatusText.Text = "Recording loaded from this PC.";
+        }
+        catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not load recording"); }
+    }
+
+    private void LoadSavedRecordings()
+    {
+        foreach (var file in Directory.EnumerateFiles(SaveFolder, "*.json").OrderByDescending(File.GetLastWriteTime))
+        {
+            try
+            {
+                var item = JsonSerializer.Deserialize<RecordingItem>(File.ReadAllText(file), JsonOptions());
+                if (item is not null) _recordings.Add(item);
+            }
+            catch { /* Ignore malformed local recording; do not upload or repair silently. */ }
+        }
+    }
+
+    private void RecordingsList_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (RecordingsList.SelectedItem is RecordingItem item) UpdateCount(item);
+    }
+
+    private void UpdateCount(RecordingItem? item = null)
+    {
+        item ??= _current ?? RecordingsList.SelectedItem as RecordingItem;
+        CountText.Text = $"{item?.Events.Count ?? 0} events";
+    }
+
+    private static JsonSerializerOptions JsonOptions() => new() { WriteIndented = true };
+}
+
+public sealed class RecordingItem
+{
+    public string Name { get; set; } = "Recording";
+    public List<MouseEventData> Events { get; set; } = new();
+}
