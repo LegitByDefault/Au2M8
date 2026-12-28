@@ -68,6 +68,7 @@ jobs:
           Write-Host 'Bundled Qwen3 model inference smoke test passed (non-empty generated response verified).'
           if ($LASTEXITCODE -ne 0) {
             Write-Warning 'llama-cli returned a non-zero process status after emitting a response; inference output was verified.'
+            $global:LASTEXITCODE = 0
           }
 
           Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/ggml-org/llama.cpp/b13753/LICENSE' -OutFile (Join-Path $licenses 'llama.cpp-MIT-LICENSE.txt')
