@@ -1021,7 +1021,7 @@ public partial class MainWindow : Window
             "Delete memory permanently deletes the local chat-memory file under LocalAppData\\Au2M8. The model " +
             "is small and intended for basic assistance; it is less capable than larger models.\n\n" +
             "Offline and privacy: Au2M8 is designed to run locally. Recordings are stored on this PC. Chat memory " +
-            "is stored under LocalAppData\\Au2M8. The local model does not connect to a network or cloud service. Keyboard " +
+            "is stored as plain text under LocalAppData\\Au2M8; do not enter passwords. The local model does not connect to a network or cloud service. Keyboard " +
             "recordings may contain sensitive input; review and delete them when no longer needed.\n\n" +
             "Limitations: accessible text depends on what each app exposes to Windows UI Automation. If no " +
             "accessible text is found, the MSIX-installed build tries Windows offline OCR using an installed " +
