@@ -29,6 +29,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         Directory.CreateDirectory(SaveFolder);
         RecordingsList.ItemsSource = _recordings;
+        QueueList.ItemsSource = _queue;
+        UpdateQueueCount();
         _recorder.EventAdded += (_, _) => Dispatcher.Invoke(UpdateCount);
         Loaded += OnLoaded;
         Closed += (_, _) => { _monitorCts?.Cancel(); _playbackCts?.Cancel(); _recorder.Stop(); Native.UnregisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId); };
@@ -99,8 +101,44 @@ public partial class MainWindow : Window
         if (RecordingsList.SelectedItem is RecordingItem item)
         {
             _queue.Add(item);
+            QueueList.SelectedIndex = _queue.Count - 1;
+            UpdateQueueCount();
             StatusText.Text = $"Added '{item.Name}' to queue ({_queue.Count} item(s)).";
         }
+    }
+
+    private void QueueRemove_Click(object sender, RoutedEventArgs e)
+    {
+        if (QueueList.SelectedItem is not RecordingItem item)
+        {
+            StatusText.Text = "Select a queue entry to remove.";
+            return;
+        }
+
+        var index = QueueList.SelectedIndex;
+        _queue.RemoveAt(index);
+        if (_queue.Count > 0)
+            QueueList.SelectedIndex = Math.Min(index, _queue.Count - 1);
+        UpdateQueueCount();
+        StatusText.Text = $"Removed '{item.Name}' from the queue.";
+    }
+
+    private void QueueClear_Click(object sender, RoutedEventArgs e)
+    {
+        if (_queue.Count == 0)
+        {
+            StatusText.Text = "The playback queue is already empty.";
+            return;
+        }
+
+        _queue.Clear();
+        UpdateQueueCount();
+        StatusText.Text = "Playback queue cleared.";
+    }
+
+    private void UpdateQueueCount()
+    {
+        QueueCountText.Text = $"{_queue.Count} item(s)";
     }
 
     private async void QueuePlay_Click(object sender, RoutedEventArgs e)
