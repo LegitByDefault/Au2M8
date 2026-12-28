@@ -7,7 +7,6 @@ namespace Au2M8;
 public partial class PermissionProfilesWindow : Window
 {
     private readonly ObservableCollection<PermissionProfile> _profiles = new();
-    private bool _loading;
 
     public PermissionProfilesWindow()
     {
@@ -23,7 +22,6 @@ public partial class PermissionProfilesWindow : Window
     private void ProfilesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (Selected is null) return;
-        _loading = true;
         var p = Selected;
         ProfileNameText.Text = p.Name + (p.IsBuiltIn ? " · Built-in" : " · Custom");
         ProfileDescriptionText.Text = p.Description;
@@ -38,10 +36,8 @@ public partial class PermissionProfilesWindow : Window
         LaunchManageAppsCheck.IsChecked = p.LaunchManageApps;
         RunScriptsCheck.IsChecked = p.RunScripts;
         ChangeSystemSettingsCheck.IsChecked = p.ChangeSystemSettings;
-        NetworkAccessCheck.IsChecked = p.NetworkAccess;
         RequireApprovalCheck.IsChecked = p.RequireApprovalForDestructiveActions;
         AllowedFoldersBox.Text = p.AllowedFolders.Replace(";", Environment.NewLine);
-        _loading = false;
         StatusText.Text = p.IsBuiltIn ? "Built-in profile. Duplicate it to create an editable custom profile." : "Custom profile selected.";
     }
 
@@ -65,7 +61,6 @@ public partial class PermissionProfilesWindow : Window
         p.LaunchManageApps = LaunchManageAppsCheck.IsChecked == true;
         p.RunScripts = RunScriptsCheck.IsChecked == true;
         p.ChangeSystemSettings = ChangeSystemSettingsCheck.IsChecked == true;
-        p.NetworkAccess = NetworkAccessCheck.IsChecked == true;
         p.RequireApprovalForDestructiveActions = RequireApprovalCheck.IsChecked == true;
         p.AllowedFolders = string.Join(";", AllowedFoldersBox.Text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         PermissionProfileStore.Save(_profiles);
