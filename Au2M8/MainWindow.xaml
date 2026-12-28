@@ -197,7 +197,7 @@
                           </Border>
                         </DataTemplate>
                       </ListBox.ItemTemplate>
-                    </ItemsControl>
+                    </ListBox>
                   </ScrollViewer>
                 </StackPanel>
               </GroupBox>
