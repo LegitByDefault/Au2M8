@@ -6,7 +6,7 @@ public static class ScreenRegionMonitor
 {
     public static async Task WaitUntilStableAsync(
         int x, int y, int width, int height, TimeSpan stableFor,
-        CancellationToken cancellationToken, IProgress<string>? progress = null)
+        CancellationToken cancellationToken, IProgress<string>? progress = null, bool waitForChangeFirst = false)
     {
         if (width < 8 || height < 8 || width > 2000 || height > 2000)
             throw new ArgumentOutOfRangeException(nameof(width), "Region width and height must be between 8 and 2000 pixels.");
@@ -16,6 +16,23 @@ public static class ScreenRegionMonitor
             throw new ArgumentOutOfRangeException(nameof(stableFor), "Stable time must be between 1 second and 30 minutes.");
 
         var previous = CaptureSample(x, y, width, height);
+        if (waitForChangeFirst)
+        {
+            progress?.Report($"Waiting for region {x},{y} {width}×{height} to change…");
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await Task.Delay(500, cancellationToken);
+                var changed = CaptureSample(x, y, width, height);
+                if (!changed.AsSpan().SequenceEqual(previous))
+                {
+                    previous = changed;
+                    break;
+                }
+            }
+            progress?.Report("Change detected. Now waiting for the region to become stable…");
+        }
+
         var stableSince = DateTime.UtcNow;
         var lastProgress = DateTime.MinValue;
         while (true)
