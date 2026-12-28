@@ -943,7 +943,8 @@ public partial class MainWindow : Window
             var generatedAnswer = await LocalAiChat.GenerateAsync(
                 BuildLocalChatPrompt(),
                 chunk => response.Append(chunk),
-                _chatCts.Token);
+                _chatCts.Token,
+                _chatContext.SystemPrompt);
             if (generatedAnswer.Contains("[[AU2M8_ACTION:", StringComparison.Ordinal))
             {
                 var actionResult = await ProcessAiActionDirectivesAsync(generatedAnswer, _chatCts.Token);
@@ -956,7 +957,8 @@ public partial class MainWindow : Window
                 generatedAnswer = await LocalAiChat.GenerateAsync(
                     followUpPrompt,
                     chunk => response.Append(chunk),
-                    _chatCts.Token);
+                    _chatCts.Token,
+                    _chatContext.SystemPrompt);
             }
             var actionProcessedAnswer = await ProcessAiActionDirectivesAsync(generatedAnswer, _chatCts.Token);
             var answer = ApplyAiNoteDirective(actionProcessedAnswer);
