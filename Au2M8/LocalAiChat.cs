@@ -118,3 +118,5 @@ public static class LocalAiChat
         }
     }
 }
+
+public sealed record LocalChatMessage(string Role, string Content);
