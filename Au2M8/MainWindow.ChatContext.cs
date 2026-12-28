@@ -18,6 +18,7 @@ public partial class MainWindow
 
     private sealed class ChatContextState
     {
+        public ChatContextState() { }
         public string AiNotes { get; set; } = "";
         public string UserNotes { get; set; } = "";
         public string HardlineInstructions { get; set; } = "";
@@ -29,6 +30,7 @@ public partial class MainWindow
 
     private sealed class ChatReferenceItem
     {
+        public ChatReferenceItem() { }
         public string Path { get; set; } = "";
         public bool IsFolder { get; set; }
         public bool IncludeInPrompt { get; set; } = true;
