@@ -50,10 +50,20 @@ public partial class MainWindow : Window
     private void Record_Click(object sender, RoutedEventArgs e)
     {
         _current = new RecordingItem { Name = $"Recording {DateTime.Now:yyyy-MM-dd HH-mm-ss}" };
-        _recorder.Start();
-        RecordButton.IsEnabled = false;
-        StopButton.IsEnabled = true;
-        StatusText.Text = "Recording mouse actions… Press Stop when finished.";
+        try
+        {
+            _recorder.Start(RecordKeyboardCheck.IsChecked == true);
+            RecordButton.IsEnabled = false;
+            StopButton.IsEnabled = true;
+            StatusText.Text = RecordKeyboardCheck.IsChecked == true
+                ? "Recording mouse and keyboard… Stop when finished. Avoid passwords and private data."
+                : "Recording mouse actions… Press Stop when finished.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Could not start recording: {ex.Message}";
+            MessageBox.Show(this, ex.Message, "Au2M8 recording error", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void Stop_Click(object sender, RoutedEventArgs e)
@@ -98,6 +108,13 @@ public partial class MainWindow : Window
     private async Task PlayRecording(RecordingItem item)
     {
         if (_playing || item.Events.Count == 0) return;
+        if (SafeModeCheck.IsChecked == true)
+        {
+            var answer = MessageBox.Show(this,
+                $"This will control your live mouse and keyboard for '{item.Name}'. Make sure the intended app is active and save any work first. F12 stops playback. Continue?",
+                "Confirm automation playback", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            if (answer != MessageBoxResult.Yes) return;
+        }
         _playing = true;
         PlayButton.IsEnabled = false;
         StatusText.Text = $"Playing '{item.Name}'. F12 stops immediately.";
