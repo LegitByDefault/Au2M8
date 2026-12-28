@@ -57,6 +57,7 @@ public partial class MainWindow : Window
         };
         LoadSavedRecordings();
         LoadChatMemory();
+        LoadChatContext();
     }
 
     private void Recorder_EventAdded(object? sender, EventArgs e)
@@ -869,7 +870,8 @@ public partial class MainWindow : Window
     private string BuildLocalChatPrompt()
     {
         var builder = new StringBuilder();
-        builder.AppendLine("Use this conversation history as context. Answer the latest user message.");
+        builder.AppendLine("Use the numbered chat context panels and conversation history as context. Answer the latest user message.");
+        builder.AppendLine("If you add a durable fact or preference to your own AI NOTES panel, append one exact marker [[AU2M8_AI_NOTE: concise note]] at the end. Do not use it for temporary details or routine replies.");
         builder.AppendLine(BuildChatContextPrompt());
         foreach (var message in _savedChatMemory.TakeLast(8))
         {
@@ -902,21 +904,17 @@ public partial class MainWindow : Window
         var response = new StringBuilder();
         try
         {
-            var answer = await LocalAiChat.GenerateAsync(
+            var generatedAnswer = await LocalAiChat.GenerateAsync(
                 BuildLocalChatPrompt(),
-                chunk => Dispatcher.Invoke(new Action(() =>
-                {
-                    response.Append(chunk);
-                    ChatHistoryBox.AppendText(chunk);
-                    ChatHistoryBox.ScrollToEnd();
-                })),
+                chunk => response.Append(chunk),
                 _chatCts.Token);
+            var answer = ApplyAiNoteDirective(generatedAnswer);
+            ChatHistoryBox.AppendText(answer + Environment.NewLine + Environment.NewLine);
+            ChatHistoryBox.ScrollToEnd();
 
             _chatMessages.Add(new LocalChatMessage("assistant", answer));
             _savedChatMemory.Add(new LocalChatMessage("assistant", answer));
             SaveChatMemory();
-            ChatHistoryBox.AppendText(Environment.NewLine + Environment.NewLine);
-            ChatHistoryBox.ScrollToEnd();
         }
         catch (OperationCanceledException)
         {
