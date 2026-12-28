@@ -195,7 +195,6 @@
         </ScrollViewer>
       </Border>
       <Border Grid.Column="2" Background="White" BorderBrush="#D7E6EF" BorderThickness="1" CornerRadius="12" Padding="16">
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
         <TabControl>
           <TabItem Header="Recordings">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
@@ -300,7 +299,6 @@
             </ScrollViewer>
           </TabItem>
         </TabControl>
-        </ScrollViewer>
       </Border>
     </Grid>
     <Border Grid.Row="3" Background="#E8F3F9" CornerRadius="10" Padding="12" Margin="0,14,0,0">
