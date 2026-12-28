@@ -37,7 +37,7 @@ public static class LocalAiChat
             {
                 Content = new StringContent(JsonSerializer.Serialize(new
                 {
-                    prompt = conversationPrompt,
+                    prompt = string.IsNullOrWhiteSpace(systemPrompt) ? conversationPrompt : "SYSTEM INSTRUCTIONS:\n" + systemPrompt + "\n\n" + conversationPrompt,
                     n_predict = 192,
                     temperature = 0.7,
                     top_k = 20,
