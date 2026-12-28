@@ -175,7 +175,7 @@
                   </WrapPanel>
                   <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
                     <ListBox x:Name="ChatReferencesList" MinHeight="55" MaxHeight="180">
-                      <ItemsControl.ItemTemplate>
+                      <ListBox.ItemTemplate>
                         <DataTemplate>
                           <Border BorderBrush="#D7E6EF" BorderThickness="0,0,0,1" Padding="4">
                             <StackPanel>
@@ -196,7 +196,7 @@
                             </StackPanel>
                           </Border>
                         </DataTemplate>
-                      </ItemsControl.ItemTemplate>
+                      </ListBox.ItemTemplate>
                     </ItemsControl>
                   </ScrollViewer>
                 </StackPanel>
