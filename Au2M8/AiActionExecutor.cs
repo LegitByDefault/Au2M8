@@ -5,7 +5,7 @@ using System.Text;
 namespace Au2M8;
 
 /// <summary>
-/// Narrow execution boundary for future AI-issued actions. Every method re-reads
+/// Narrow execution boundary for AI-issued actions. Every method re-reads
 /// the active profile through AiPermissionBroker immediately before acting.
 /// All model-issued actions are routed through this class.
 /// </summary>
