@@ -46,7 +46,7 @@ $manifest = @'
          xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
          IgnorableNamespaces="uap desktop rescap">
-  <Identity Name="LegitByDefault.Au2M8" Publisher="CN=Au2M8 Local Build" Version="1.0.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="LegitByDefault.Au2M8" Publisher="CN=Au2M8 Local Build" Version="__VERSION__" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>Au2M8</DisplayName>
     <PublisherDisplayName>LegitByDefault</PublisherDisplayName>
@@ -70,6 +70,8 @@ $manifest = @'
   <Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>
 </Package>
 '@
+$packageVersion = if ($env:GITHUB_RUN_NUMBER) { "1.0.$($env:GITHUB_RUN_NUMBER).0" } else { '1.0.0.0' }
+$manifest = $manifest.Replace('__VERSION__', $packageVersion)
 Set-Content -Path (Join-Path $stage 'AppxManifest.xml') -Value $manifest -Encoding UTF8
 
 $makeAppx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\MakeAppx.exe" | Sort-Object FullName -Descending | Select-Object -First 1
