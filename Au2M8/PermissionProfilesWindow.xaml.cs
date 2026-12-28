@@ -113,8 +113,14 @@ public partial class PermissionProfilesWindow : Window
         var p = Selected;
         if (MessageBox.Show(this, $"Delete custom profile '{p.Name}'?", "Delete profile",
             MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        var wasActive = string.Equals(PermissionProfileStore.GetActiveName(_profiles), p.Name, StringComparison.OrdinalIgnoreCase);
         _profiles.Remove(p);
         PermissionProfileStore.Save(_profiles);
+        if (wasActive && _profiles.Count > 0)
+        {
+            PermissionProfileStore.SetActiveName(_profiles[0].Name);
+            ActiveProfileText.Text = "Active profile: " + _profiles[0].Name;
+        }
         ProfilesList.SelectedIndex = 0;
         StatusText.Text = "Custom profile deleted.";
     }
