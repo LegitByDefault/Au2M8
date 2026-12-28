@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _monitorCts;
     private CancellationTokenSource? _chatCts;
     private bool _chatRunning;
+    private bool _aiEnabled = true;
     private readonly List<LocalChatMessage> _chatMessages = new();
     private readonly List<LocalChatMessage> _savedChatMemory = new();
     private static readonly string ChatMemoryFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Au2M8");
@@ -115,6 +116,33 @@ public partial class MainWindow : Window
             handled = true;
         }
         return 0;
+    }
+
+    private void AiMasterSwitch_Changed(object sender, RoutedEventArgs e)
+    {
+        _aiEnabled = AiMasterSwitch.IsChecked == true;
+        AiMasterSwitch.Content = _aiEnabled ? "AI SYSTEM: ON" : "AI SYSTEM: OFF";
+        if (!_aiEnabled)
+        {
+            // Turning AI off cancels only AI work and locks AI-originated desktop actions.
+            // Recording, saved recordings, queues, and ordinary playback remain independent.
+            AiActionExecutor.RevokeAll();
+            _chatCts?.Cancel();
+            SendChatButton.IsEnabled = false;
+            StopChatButton.IsEnabled = false;
+            ChatMemoryStatusText.Text = "AI is off. Recording and playback remain available; AI desktop access is locked.";
+            StatusText.Text = "AI system OFF. Recording and playback remain available and unaffected.";
+        }
+        else
+        {
+            // Enabling the AI system never unlocks desktop control. That remains a separate,
+            // explicit user action protected by the active permission profile.
+            SendChatButton.IsEnabled = !_chatRunning;
+            ChatMemoryStatusText.Text = "AI is on. Desktop action access remains separately gated.";
+            StatusText.Text = AiActionExecutor.IsLocked
+                ? "AI system ON. Chat is available; AI desktop action gate remains locked."
+                : "AI system ON. Chat is available; desktop actions remain subject to the active permission profile.";
+        }
     }
 
     private void Record_Click(object sender, RoutedEventArgs e)
@@ -922,6 +950,11 @@ public partial class MainWindow : Window
     private async void SendChat_Click(object sender, RoutedEventArgs e)
     {
         var message = ChatInputBox.Text.Trim();
+        if (!_aiEnabled)
+        {
+            StatusText.Text = "AI is off. Turn on the AI master switch to use local chat. Recording and playback are still available.";
+            return;
+        }
         if (message.Length == 0 || _chatRunning) return;
 
         _chatRunning = true;
@@ -992,7 +1025,7 @@ public partial class MainWindow : Window
             _chatRunning = false;
             _chatCts?.Dispose();
             _chatCts = null;
-            SendChatButton.IsEnabled = true;
+            SendChatButton.IsEnabled = _aiEnabled;
             StopChatButton.IsEnabled = false;
             ChatHistoryBox.ScrollToEnd();
         }
@@ -1050,7 +1083,7 @@ public partial class MainWindow : Window
             "A. Safety setup: keep Confirm before playback enabled. Open Permission profiles and leave Restricted active until you deliberately need an AI capability. The AI action gate starts locked every time Au2M8 launches. Ctrl+Alt+Esc is the global emergency stop: it revokes AI actions and requests cancellation of playback, screen monitoring, and AI generation. F12 stops playback only. If the global shortcut cannot be registered, use the visible Revoke AI actions and Stop playback buttons and resolve the shortcut conflict before relying on the hotkey.\n\n" +
             "B. First recording: leave Record keyboard input off. Click Record, switch to the app you want to automate, perform a short harmless sequence, return to Au2M8, and click Stop. Select the new recording and inspect its event count and target application before saving.\n\n" +
             "C. First playback: save your work in the target app. Select the recording, keep Confirm before playback checked, and click Play selected. During the three-second countdown, switch to the recorded target app. Playback is blocked if a new recording's target process does not match the foreground app. Press F12 or Ctrl+Alt+Esc to stop. Test with a harmless action first.\n\n" +
-            "D. AI permissions: open Permission profiles, choose the least-privileged profile that meets the task, and set it active. Restricted denies AI actions. Only then, if needed, click Enable AI action gate and confirm. The profile still decides which actions are allowed and which require approval. Revoke AI actions or press Ctrl+Alt+Esc to lock the gate again.\n\n" +
+            "D. Independent AI and recorder controls: the AI master switch controls local AI chat and AI-originated actions only. Turning AI off cancels AI generation and locks AI desktop access; it does not stop recording, saved recordings, queues, or manual playback. With AI on, chat works while desktop actions remain blocked unless you separately enable the AI action gate. To grant desktop access, open Permission profiles, choose the least-privileged profile, then click Enable AI action gate and confirm. Revoke AI actions or turn the AI master switch off to lock it again.\n\n" +
             "E. Developer diagnostics: enable the local developer diagnostics checkbox only when troubleshooting. Logs stay under LocalAppData\\Au2M8\\Diagnostics. They record technical exception metadata and stack traces, not screen contents, typed text, recordings, chat prompts, or file contents. They are not uploaded. Turn diagnostics off when finished; use Open diagnostics folder to inspect or manually delete logs.\n\n" +
             "Au2M8 — Quick guide\n\n" +
             "1. Record: click Record, perform the actions in the target app, then return to Au2M8 and click Stop. " +
