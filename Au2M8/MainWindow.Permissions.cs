@@ -9,4 +9,24 @@ public partial class MainWindow
         var window = new PermissionProfilesWindow { Owner = this };
         window.ShowDialog();
     }
+
+    private void RevokeAiActions_Click(object sender, RoutedEventArgs e)
+    {
+        AiActionExecutor.RevokeAll();
+        StatusText.Text = "AI action access revoked. AI-originated screen, mouse, keyboard, and file actions are blocked.";
+        MessageBox.Show(this,
+            "AI action access is now globally revoked. Re-enabling the gate does not grant profile permissions; the active profile is still checked for every action.",
+            "Au2M8 emergency revoke", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void EnableAiActions_Click(object sender, RoutedEventArgs e)
+    {
+        if (MessageBox.Show(this,
+            "Enable the AI action execution gate? This does not grant any capabilities by itself. The active Permission Profile must still allow each action, and required approvals remain in force.",
+            "Enable AI action gate", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
+
+        AiActionExecutor.EnableGateAfterUserAction();
+        StatusText.Text = "AI action gate enabled. Active profile permissions and approval checks remain enforced.";
+    }
 }
