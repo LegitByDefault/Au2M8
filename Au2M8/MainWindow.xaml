@@ -1,7 +1,7 @@
 <Window x:Class="Au2M8.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Au2M8" Height="760" Width="980" MinHeight="700" MinWidth="880"
+        Title="Au2M8" Height="860" Width="1220" MinHeight="720" MinWidth="980"
         WindowStartupLocation="CenterScreen" Background="#F4F9FC"
         Foreground="#142B3A">
   <Window.Resources>
@@ -58,90 +58,13 @@
     </WrapPanel>
     <Grid Grid.Row="2">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="1.1*"/>
+        <ColumnDefinition Width="1.2*"/>
         <ColumnDefinition Width="14"/>
-        <ColumnDefinition Width="0.9*"/>
+        <ColumnDefinition Width="0.8*"/>
       </Grid.ColumnDefinitions>
-      <Border Grid.Column="0" Background="White" BorderBrush="#D7E6EF" BorderThickness="1" CornerRadius="12" Padding="14">
-        <DockPanel>
-          <TextBlock DockPanel.Dock="Top" Text="RECORDINGS" FontWeight="Bold" FontSize="13" Margin="2,0,0,10"/>
-          <ListBox x:Name="RecordingsList" BorderThickness="0" Background="Transparent"
-                   SelectionChanged="RecordingsList_SelectionChanged"
-                   DisplayMemberPath="Name" MinHeight="160"/>
-          <Border Background="#F2F7FA" CornerRadius="8" Padding="10" Margin="0,10,0,0">
-            <StackPanel>
-              <TextBlock Text="SELECTED RECORDING" FontSize="11" FontWeight="Bold" Foreground="#426579"/>
-              <TextBlock x:Name="RecordingDetailsText" Text="Select a recording to see its details."
-                         TextWrapping="Wrap" FontSize="12" Margin="0,5,0,0"/>
-            </StackPanel>
-          </Border>
-        </DockPanel>
-      </Border>
-      <Border Grid.Column="2" Background="White" BorderBrush="#D7E6EF" BorderThickness="1" CornerRadius="12" Padding="16">
+      <Border Grid.Column="0" Background="White" BorderBrush="#B9CEDB" BorderThickness="1" CornerRadius="12" Padding="14">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel>
-          <TextBlock Text="SMART ACTIONS" FontWeight="Bold" FontSize="13" Margin="0,0,0,12"/>
-          <TextBlock Text="Wait for a chosen screen region to change and/or become stable. All sampling stays local." TextWrapping="Wrap" Margin="0,0,0,12"/>
-          <CheckBox x:Name="SafeModeCheck" Content="Confirm before playback (recommended)" IsChecked="True" Margin="0,4,0,10"/>
-          <CheckBox x:Name="RecordKeyboardCheck" Content="Record keyboard input (opt-in)" IsChecked="False" Margin="0,2,0,6"/>
-          <TextBlock Text="Keyboard recording captures typed keys in other apps, including passwords. Leave off unless needed." Foreground="#8A4B20" TextWrapping="Wrap" Margin="0,0,0,12"/>
-          <TextBlock Text="SCREEN REGION (PRIMARY DISPLAY)" FontWeight="Bold" FontSize="12" Margin="0,2,0,6"/>
-          <Grid Margin="0,0,0,6">
-            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Margin="0,0,4,0"><TextBlock Text="X" FontSize="11"/><TextBox x:Name="RegionXBox" Text="100" Padding="5"/></StackPanel>
-            <StackPanel Grid.Column="1" Margin="4,0"><TextBlock Text="Y" FontSize="11"/><TextBox x:Name="RegionYBox" Text="100" Padding="5"/></StackPanel>
-            <StackPanel Grid.Column="2" Margin="4,0"><TextBlock Text="Width" FontSize="11"/><TextBox x:Name="RegionWidthBox" Text="400" Padding="5"/></StackPanel>
-            <StackPanel Grid.Column="3" Margin="4,0,0,0"><TextBlock Text="Height" FontSize="11"/><TextBox x:Name="RegionHeightBox" Text="250" Padding="5"/></StackPanel>
-          </Grid>
-          <Button Content="Select area with mouse…" Click="SelectRegion_Click" HorizontalAlignment="Left" Margin="0,0,0,8"/>
-          <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-            <TextBlock Text="Stable seconds" VerticalAlignment="Center" FontSize="12"/>
-            <TextBox x:Name="StableSecondsBox" Text="3" Width="48" Margin="8,0,0,0" Padding="5"/>
-          </StackPanel>
-          <CheckBox x:Name="WaitForChangeCheck" Content="First wait for this area to change" IsChecked="False" Margin="0,0,0,6"/>
-          <CheckBox x:Name="PlayAfterStableCheck" Content="Play selected recording when stable" IsChecked="False" Margin="0,0,0,4"/>
-          <CheckBox x:Name="PlayQueueAfterStableCheck" Content="Play queue when stable" IsChecked="False" Margin="0,0,0,8"/>
-          <WrapPanel>
-            <Button x:Name="MonitorStartButton" Content="Wait until stable" Click="MonitorStart_Click"/>
-            <Button x:Name="MonitorStopButton" Content="Cancel wait" Click="MonitorStop_Click" IsEnabled="False"/>
-          </WrapPanel>
-          <TextBlock Text="Drag on the screen to choose an area, or enter coordinates manually. This samples 256 pixels every 0.5 seconds; it does not read text or understand meaning. If change-first is enabled, the wait can continue indefinitely until a change occurs. Use Cancel wait to stop it." Foreground="#5E7482" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,8"/>
-          <TextBlock Text="SAVED MONITOR SEQUENCE (SELECTED RECORDING)" FontWeight="Bold" FontSize="11" Margin="0,8,0,4"/>
-          <ListBox x:Name="MonitorStepsList" Height="76" MinHeight="54" DisplayMemberPath="Description" BorderBrush="#D7E6EF"/>
-          <WrapPanel Margin="0,5,0,8">
-            <Button Content="Add current area" Click="AddMonitorStep_Click"/>
-            <Button Content="Remove step" Click="RemoveMonitorStep_Click"/>
-            <Button Content="Clear steps" Click="ClearMonitorSteps_Click"/>
-            <Button Content="Run sequence" Click="RunMonitorSequence_Click" Background="#DCEEFF"/>
-          </WrapPanel>
-          <TextBlock Text="Steps run in order. Each waits for its saved area to change (if selected) and become stable, then performs the configured text transfer." FontSize="10" Foreground="#5E7482" TextWrapping="Wrap" Margin="0,0,0,8"/>
-          <Separator Margin="0,8,0,10"/>
-          <TextBlock Text="SCREEN TEXT RECOGNITION &amp; TRANSFER" FontWeight="Bold" FontSize="12" Margin="0,0,0,6"/>
-          <TextBlock Text="Read Windows accessibility text first, then try local Windows OCR if needed. No cloud service or clipboard is used." TextWrapping="Wrap" FontSize="11" Foreground="#5E7482" Margin="0,0,0,6"/>
-          <Button x:Name="ReadScreenTextButton" Content="Read text + offline OCR" Click="ReadScreenText_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
-          <Button x:Name="ChooseTextDestinationButton" Content="Choose destination app (3-second switch)" Click="ChooseTextDestination_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
-          <TextBlock x:Name="TextDestinationStatus" Text="Destination: not selected" FontSize="11" Foreground="#426579" TextWrapping="Wrap" Margin="0,0,0,6"/>
-          <CheckBox x:Name="AutoTransferTextWhenStableCheck" Content="Automatically transfer when source becomes stable" IsChecked="True" Margin="0,2,0,6"/>
-          <CheckBox x:Name="RequestTextApprovalCheck" Content="Request Approval before text transfer" IsChecked="False" Margin="0,2,0,6"/>
-          <Button x:Name="TransferScreenTextButton" Content="Transfer recognized text" Click="TransferScreenText_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
-          <TextBlock Text="Recognized text / review" FontSize="11" FontWeight="Bold" Margin="0,4,0,4"/>
-          <TextBox x:Name="RecognizedTextBox" Height="120" MinHeight="70" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-          <TextBlock x:Name="TextReadCoverageText" Text="Text recognition has not run." FontSize="10" Foreground="#5E7482" TextWrapping="Wrap" Margin="0,5,0,8"/>
-          <Separator Margin="0,6,0,12"/>
-          <Separator Margin="0,8,0,10"/>
-          <DockPanel Margin="0,0,0,8">
-            <TextBlock Text="PLAYBACK QUEUE" FontWeight="Bold" FontSize="12" VerticalAlignment="Center"/>
-            <TextBlock x:Name="QueueCountText" DockPanel.Dock="Right" Text="0 items" Foreground="#526D7C" FontSize="11" VerticalAlignment="Center"/>
-          </DockPanel>
-          <ListBox x:Name="QueueList" Height="104" MinHeight="72" BorderBrush="#D7E6EF"
-                   DisplayMemberPath="Name" SelectionMode="Single"/>
-          <WrapPanel Margin="0,6,0,8">
-            <Button Content="Remove selected" Click="QueueRemove_Click"/>
-            <Button Content="Clear queue" Click="QueueClear_Click"/>
-          </WrapPanel>
-          <TextBlock Text="Queue playback uses a snapshot; edits here apply to the next run." FontSize="11"
-                     Foreground="#5E7482" TextWrapping="Wrap" Margin="0,0,0,8"/>
-          <Separator Margin="0,8,0,10"/>
+          <StackPanel>
           <TextBlock Text="LOCAL AI CHAT (ON THIS PC)" FontWeight="Bold" FontSize="12"/>
           <TextBlock Text="Bundled Qwen3 model runs on the CPU through llama.cpp. Prompts and chat memory stay on this PC; no cloud or network connection is used. Saved memory is plain text, so do not enter passwords." FontSize="10" Foreground="#5E7482" TextWrapping="Wrap" Margin="0,4,0,6"/>
           <Expander Header="SYSTEM PROMPT · show / edit AI instructions" IsExpanded="False" Margin="0,4,0,6">
@@ -154,9 +77,9 @@
               </WrapPanel>
             </StackPanel>
           </Expander>
-          <TextBox x:Name="ChatHistoryBox" Height="150" MinHeight="90" IsReadOnly="True" AcceptsReturn="True"
+          <TextBox x:Name="ChatHistoryBox" Height="300" MinHeight="180" IsReadOnly="True" AcceptsReturn="True"
                    TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                   Background="#F7FAFC" BorderBrush="#D7E6EF"/>
+                   Background="#F5F9FC" BorderBrush="#9FB9C9" BorderThickness="1"/>
           <TextBox x:Name="ChatInputBox" Height="64" MinHeight="48" AcceptsReturn="True" TextWrapping="Wrap"
                    VerticalScrollBarVisibility="Auto" Margin="0,6,0,4" ToolTip="Type a message for the local AI assistant."/>
           <WrapPanel Margin="0,2,0,4">
@@ -268,6 +191,81 @@
               <TextBlock x:Name="ChatContextStatusText" Text="Context panels are stored locally for this Windows user." FontSize="10" Foreground="#526D7C" TextWrapping="Wrap" Margin="0,6,0,0"/>
             </StackPanel>
           </Expander>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+      <Border Grid.Column="2" Background="White" BorderBrush="#D7E6EF" BorderThickness="1" CornerRadius="12" Padding="16">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+          <TextBlock Text="RECORDING LIBRARY" FontWeight="Bold" FontSize="13" Margin="0,0,0,6"/>
+          <TextBlock Text="Choose a saved recording. Use the recording buttons above to save or load; selected-recording details and monitor steps appear below." FontSize="11" Foreground="#425B6B" TextWrapping="Wrap" Margin="0,0,0,6"/>
+          <ComboBox x:Name="RecordingsList" SelectionChanged="RecordingsList_SelectionChanged" DisplayMemberPath="Name" MinWidth="180" Margin="0,0,0,6" ToolTip="Choose the recording to inspect, edit, save, or play."/>
+          <Border Background="#EDF4F8" CornerRadius="8" Padding="10" Margin="0,0,0,12">
+            <TextBlock x:Name="RecordingDetailsText" Text="No recording selected." TextWrapping="Wrap" FontSize="12"/>
+          </Border>
+          <TextBlock Text="SMART ACTIONS" FontWeight="Bold" FontSize="13" Margin="0,0,0,12"/>
+          <TextBlock Text="Wait for a chosen screen region to change and/or become stable. All sampling stays local." TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <CheckBox x:Name="SafeModeCheck" Content="Confirm before playback (recommended)" IsChecked="True" Margin="0,4,0,10"/>
+          <CheckBox x:Name="RecordKeyboardCheck" Content="Record keyboard input (opt-in)" IsChecked="False" Margin="0,2,0,6"/>
+          <TextBlock Text="Keyboard recording captures typed keys in other apps, including passwords. Leave off unless needed." Foreground="#8A4B20" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="SCREEN REGION (PRIMARY DISPLAY)" FontWeight="Bold" FontSize="12" Margin="0,2,0,6"/>
+          <Grid Margin="0,0,0,6">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Margin="0,0,4,0"><TextBlock Text="X" FontSize="11"/><TextBox x:Name="RegionXBox" Text="100" Padding="5"/></StackPanel>
+            <StackPanel Grid.Column="1" Margin="4,0"><TextBlock Text="Y" FontSize="11"/><TextBox x:Name="RegionYBox" Text="100" Padding="5"/></StackPanel>
+            <StackPanel Grid.Column="2" Margin="4,0"><TextBlock Text="Width" FontSize="11"/><TextBox x:Name="RegionWidthBox" Text="400" Padding="5"/></StackPanel>
+            <StackPanel Grid.Column="3" Margin="4,0,0,0"><TextBlock Text="Height" FontSize="11"/><TextBox x:Name="RegionHeightBox" Text="250" Padding="5"/></StackPanel>
+          </Grid>
+          <Button Content="Select area with mouse…" Click="SelectRegion_Click" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBlock Text="Stable seconds" VerticalAlignment="Center" FontSize="12"/>
+            <TextBox x:Name="StableSecondsBox" Text="3" Width="48" Margin="8,0,0,0" Padding="5"/>
+          </StackPanel>
+          <CheckBox x:Name="WaitForChangeCheck" Content="First wait for this area to change" IsChecked="False" Margin="0,0,0,6"/>
+          <CheckBox x:Name="PlayAfterStableCheck" Content="Play selected recording when stable" IsChecked="False" Margin="0,0,0,4"/>
+          <CheckBox x:Name="PlayQueueAfterStableCheck" Content="Play queue when stable" IsChecked="False" Margin="0,0,0,8"/>
+          <WrapPanel>
+            <Button x:Name="MonitorStartButton" Content="Wait until stable" Click="MonitorStart_Click"/>
+            <Button x:Name="MonitorStopButton" Content="Cancel wait" Click="MonitorStop_Click" IsEnabled="False"/>
+          </WrapPanel>
+          <TextBlock Text="Drag on the screen to choose an area, or enter coordinates manually. This samples 256 pixels every 0.5 seconds; it does not read text or understand meaning. If change-first is enabled, the wait can continue indefinitely until a change occurs. Use Cancel wait to stop it." Foreground="#5E7482" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,8"/>
+          <TextBlock Text="SAVED MONITOR SEQUENCE (SELECTED RECORDING)" FontWeight="Bold" FontSize="11" Margin="0,8,0,4"/>
+          <ListBox x:Name="MonitorStepsList" Height="76" MinHeight="54" DisplayMemberPath="Description" BorderBrush="#D7E6EF"/>
+          <WrapPanel Margin="0,5,0,8">
+            <Button Content="Add current area" Click="AddMonitorStep_Click"/>
+            <Button Content="Remove step" Click="RemoveMonitorStep_Click"/>
+            <Button Content="Clear steps" Click="ClearMonitorSteps_Click"/>
+            <Button Content="Run sequence" Click="RunMonitorSequence_Click" Background="#DCEEFF"/>
+          </WrapPanel>
+          <TextBlock Text="Steps run in order. Each waits for its saved area to change (if selected) and become stable, then performs the configured text transfer." FontSize="10" Foreground="#5E7482" TextWrapping="Wrap" Margin="0,0,0,8"/>
+          <Separator Margin="0,8,0,10"/>
+          <TextBlock Text="SCREEN TEXT RECOGNITION &amp; TRANSFER" FontWeight="Bold" FontSize="12" Margin="0,0,0,6"/>
+          <TextBlock Text="Read Windows accessibility text first, then try local Windows OCR if needed. No cloud service or clipboard is used." TextWrapping="Wrap" FontSize="11" Foreground="#5E7482" Margin="0,0,0,6"/>
+          <Button x:Name="ReadScreenTextButton" Content="Read text + offline OCR" Click="ReadScreenText_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+          <Button x:Name="ChooseTextDestinationButton" Content="Choose destination app (3-second switch)" Click="ChooseTextDestination_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+          <TextBlock x:Name="TextDestinationStatus" Text="Destination: not selected" FontSize="11" Foreground="#426579" TextWrapping="Wrap" Margin="0,0,0,6"/>
+          <CheckBox x:Name="AutoTransferTextWhenStableCheck" Content="Automatically transfer when source becomes stable" IsChecked="True" Margin="0,2,0,6"/>
+          <CheckBox x:Name="RequestTextApprovalCheck" Content="Request Approval before text transfer" IsChecked="False" Margin="0,2,0,6"/>
+          <Button x:Name="TransferScreenTextButton" Content="Transfer recognized text" Click="TransferScreenText_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+          <TextBlock Text="Recognized text / review" FontSize="11" FontWeight="Bold" Margin="0,4,0,4"/>
+          <TextBox x:Name="RecognizedTextBox" Height="120" MinHeight="70" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+          <TextBlock x:Name="TextReadCoverageText" Text="Text recognition has not run." FontSize="10" Foreground="#5E7482" TextWrapping="Wrap" Margin="0,5,0,8"/>
+          <Separator Margin="0,6,0,12"/>
+          <Separator Margin="0,8,0,10"/>
+          <DockPanel Margin="0,0,0,8">
+            <TextBlock Text="PLAYBACK QUEUE" FontWeight="Bold" FontSize="12" VerticalAlignment="Center"/>
+            <TextBlock x:Name="QueueCountText" DockPanel.Dock="Right" Text="0 items" Foreground="#526D7C" FontSize="11" VerticalAlignment="Center"/>
+          </DockPanel>
+          <ListBox x:Name="QueueList" Height="104" MinHeight="72" BorderBrush="#D7E6EF"
+                   DisplayMemberPath="Name" SelectionMode="Single"/>
+          <WrapPanel Margin="0,6,0,8">
+            <Button Content="Remove selected" Click="QueueRemove_Click"/>
+            <Button Content="Clear queue" Click="QueueClear_Click"/>
+          </WrapPanel>
+          <TextBlock Text="Queue playback uses a snapshot; edits here apply to the next run." FontSize="11"
+                     Foreground="#5E7482" TextWrapping="Wrap" Margin="0,0,0,8"/>
+          <Separator Margin="0,8,0,10"/>
+
           <Separator Margin="0,6,0,12"/>
           <TextBlock Text="CURRENT BUILD" FontWeight="Bold" FontSize="12"/>
           <TextBlock Text="Mouse + optional keyboard recording and playback" TextWrapping="Wrap" Margin="0,4,0,0"/>
