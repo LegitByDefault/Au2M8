@@ -18,7 +18,7 @@ public sealed class MouseRecorder
     public List<MouseEventData> Events { get; private set; } = new();
     public event EventHandler? EventAdded;
 
-    public void Start()
+    public void Start(bool captureKeyboard = false)
     {
         Stop();
         Events = new();
@@ -27,18 +27,21 @@ public sealed class MouseRecorder
         using var module = process.MainModule!;
         var moduleHandle = Native.GetModuleHandle(module.ModuleName);
         _mouseCallback = MouseHookCallback;
-        _keyboardCallback = KeyboardHookCallback;
         _mouseHook = Native.SetWindowsHookEx(WhMouseLl, _mouseCallback, moduleHandle, 0);
         if (_mouseHook == 0)
         {
             Stop();
             throw new InvalidOperationException("Windows could not start the mouse recording hook.");
         }
-        _keyboardHook = Native.SetWindowsHookEx(WhKeyboardLl, _keyboardCallback, moduleHandle, 0);
-        if (_keyboardHook == 0)
+        if (captureKeyboard)
         {
-            Stop();
-            throw new InvalidOperationException("Windows could not start the keyboard recording hook.");
+            _keyboardCallback = KeyboardHookCallback;
+            _keyboardHook = Native.SetWindowsHookEx(WhKeyboardLl, _keyboardCallback, moduleHandle, 0);
+            if (_keyboardHook == 0)
+            {
+                Stop();
+                throw new InvalidOperationException("Windows could not start the keyboard recording hook.");
+            }
         }
     }
 
