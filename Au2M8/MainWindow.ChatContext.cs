@@ -171,6 +171,18 @@ public partial class MainWindow
         SaveChatContext();
     }
 
+    private void ChatFolderReference_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (ChatFolderReferencesList.SelectedItem is not null)
+            ChatFileReferencesList.SelectedItem = null;
+    }
+
+    private void ChatFileReference_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (ChatFileReferencesList.SelectedItem is not null)
+            ChatFolderReferencesList.SelectedItem = null;
+    }
+
     private ChatReferenceItem? GetSelectedChatReference() =>
         ChatFolderReferencesList.SelectedItem as ChatReferenceItem ??
         ChatFileReferencesList.SelectedItem as ChatReferenceItem;
