@@ -13,7 +13,8 @@ public partial class MainWindow
     private void RevokeAiActions_Click(object sender, RoutedEventArgs e)
     {
         AiActionExecutor.RevokeAll();
-        StatusText.Text = "AI action access revoked. AI-originated screen, mouse, keyboard, and file actions are blocked.";
+        _chatCts?.Cancel(); // Stop any in-flight action/script as well as blocking new actions.
+        StatusText.Text = "AI action access revoked. AI-originated screen, mouse, keyboard, file, app, script, and system-theme actions are blocked.";
         MessageBox.Show(this,
             "AI action access is now globally revoked. Re-enabling the gate does not grant profile permissions; the active profile is still checked for every action.",
             "Au2M8 emergency revoke", MessageBoxButton.OK, MessageBoxImage.Information);
