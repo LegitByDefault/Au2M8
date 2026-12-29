@@ -141,7 +141,7 @@ jobs:
           $stderr = Join-Path $env:RUNNER_TEMP 'llama-server.stderr.log'
           $serverProcess = $null
           try {
-            $serverProcess = Start-Process -FilePath $serverExe -ArgumentList @('-m', $model, '--host', '127.0.0.1', '--port', "$port", '-c', '1024', '-t', '2', '--no-webui') -WorkingDirectory $runtime -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+            $serverProcess = Start-Process -FilePath $serverExe -ArgumentList @('-m', $model, '--host', '127.0.0.1', '--port', "$port", '-c', '1024', '-t', '2', '--no-webui', '--jinja') -WorkingDirectory $runtime -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
             $baseUrl = "http://127.0.0.1:$port"
             $ready = $false
             $deadline = (Get-Date).AddMinutes(3)
@@ -210,7 +210,7 @@ jobs:
             if ($historyAnswer -match '(?i)the secret test word is cobalt') {
               throw "Structured multi-turn chat repeated the earlier user message instead of answering the latest turn. Response: $historyAnswer"
             }
-            Write-Host ('Structured multi-turn chat history smoke test passed. Response: ' + $historyAnswer.Trim())
+            Write-Host ('Structured multi-turn chat history smoke test passed with the same Jinja template mode as the app. Response: ' + $historyAnswer.Trim())
           } catch {
             if (Test-Path $stderr) { Get-Content $stderr | Write-Host }
             if (Test-Path $stdout) { Get-Content $stdout | Write-Host }
