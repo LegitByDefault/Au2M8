@@ -259,6 +259,8 @@ public static class AiActionExecutor
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
+        if (System.Text.Encoding.UTF8.GetByteCount(content) > 4 * 1024 * 1024)
+            throw new ArgumentOutOfRangeException(nameof(content), "AI file creation is limited to 4 MB per action.");
         await AuthorizeAsync(AiPermissionAction.CreateOrEditFile, path, approve, cancellationToken);
         EnsureGateOpen(cancellationToken);
         var fullPath = Path.GetFullPath(path);
