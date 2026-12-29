@@ -204,3 +204,68 @@ Run Installer\Uninstall-Au2M8.ps1. It removes the app and local AI runtime/model
 '@
 Set-Content -Path (Join-Path $bundleRoot 'README.txt') -Value $readme -Encoding UTF8
 Write-Host "Created release bundle folder: $bundleRoot"
+
+
+# Build a separate lightweight update artifact. It contains only the signed MSIX
+# and its installer helpers; it deliberately excludes the large AI model/runtime.
+$updateRoot = Join-Path $OutputDirectory 'Au2M8-Update'
+$updateInstaller = Join-Path $updateRoot 'Installer'
+Remove-Item $updateRoot -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force -Path $updateInstaller | Out-Null
+Copy-Item $msix (Join-Path $updateInstaller 'Au2M8.msix') -Force
+Copy-Item (Join-Path $installer 'Au2M8.cer') (Join-Path $updateInstaller 'Au2M8.cer') -Force
+
+$updateInstall = @'
+$ErrorActionPreference = 'Stop'
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$certificatePath = Join-Path $here 'Au2M8.cer'
+$package = Join-Path $here 'Au2M8.msix'
+$certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
+$running = Get-Process -Name 'Au2M8' -ErrorAction SilentlyContinue
+if ($running) {
+    throw 'Close Au2M8 completely before installing this update, then run this script again.'
+}
+Write-Host 'Au2M8 lightweight update'
+Write-Host "Signing certificate: $($certificate.Subject)"
+Write-Host "Thumbprint: $($certificate.Thumbprint)"
+Write-Host 'This update replaces the application package only. It does not remove or replace your local AI model, runtime, recordings, or settings.'
+$confirmation = Read-Host 'Type UPDATE to trust this build certificate and install the update'
+if ($confirmation -cne 'UPDATE') { throw 'Update cancelled; no changes were made.' }
+
+$trustScript = Join-Path $here 'Trust-Au2M8-Certificate.ps1'
+$trustContent = @'
+param([Parameter(Mandatory = $true)][string]$CertificatePath)
+$ErrorActionPreference = 'Stop'
+$principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw 'Administrator rights are required to trust the package certificate.'
+}
+Import-Certificate -FilePath $CertificatePath -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
+'@
+Set-Content -Path $trustScript -Value $trustContent -Encoding UTF8
+$trustArguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $trustScript + '" -CertificatePath "' + $certificatePath + '"'
+$trustProcess = Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $trustArguments -Wait -PassThru
+if ($trustProcess.ExitCode -ne 0) { throw 'Windows did not trust the Au2M8 update certificate; the app was not updated.' }
+
+Add-AppxPackage -Path $package -ForceUpdateFromAnyVersion
+$localRoot = Join-Path $env:LOCALAPPDATA 'Au2M8'
+$model = Join-Path $localRoot 'Models\Qwen3-0.6B-Q4_0.gguf'
+$server = Join-Path $localRoot 'Runtime\llama-server.exe'
+if (-not (Test-Path $model) -or -not (Test-Path $server)) {
+    Write-Warning 'The app package was updated, but the local AI model/runtime was not found. A full offline bundle install may be needed to restore local AI.'
+}
+Write-Host 'Au2M8 update installed. Your local data and AI assets were left in place. Launch Au2M8 from Start.'
+'@
+Set-Content -Path (Join-Path $updateInstaller 'Install-Au2M8-Update.ps1') -Value $updateInstall -Encoding UTF8
+@'
+Au2M8 lightweight update
+
+1. Close Au2M8 completely.
+2. Extract this update ZIP.
+3. Run Installer\Install-Au2M8-Update.ps1 in PowerShell.
+4. Review the displayed certificate and type UPDATE when prompted.
+5. Approve the Windows administrator prompt to trust the build certificate.
+
+This package updates the installed app only. It does not include or replace the Qwen3 model or llama.cpp runtime, and it does not delete recordings, chat memory, settings, or permission profiles. Use the full Windows bundle for a first install or if the local AI assets are missing.
+'@ | Set-Content -Path (Join-Path $updateRoot 'README.txt') -Encoding UTF8
+Write-Host "Created lightweight update folder: $updateRoot"
