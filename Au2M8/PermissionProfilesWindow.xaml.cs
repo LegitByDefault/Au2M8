@@ -65,7 +65,10 @@ public partial class PermissionProfilesWindow : Window
         p.ChangeSystemSettings = ChangeSystemSettingsCheck.IsChecked == true;
         p.RequireApprovalForDestructiveActions = RequireApprovalCheck.IsChecked == true;
         p.AllowedFolders = string.Join(";", AllowedFoldersBox.Text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        var activeName = PermissionProfileStore.GetActiveName(_profiles);
         PermissionProfileStore.Save(_profiles);
+        if (string.Equals(activeName, p.Name, StringComparison.OrdinalIgnoreCase) && Owner is MainWindow mainWindow)
+            mainWindow.RevokeAiActionsForProfileChange();
         StatusText.Text = $"Saved '{p.Name}' locally.";
     }
 
@@ -91,6 +94,7 @@ public partial class PermissionProfilesWindow : Window
     {
         if (Selected is null) return;
         PermissionProfileStore.SetActiveName(Selected.Name);
+        if (Owner is MainWindow mainWindow) mainWindow.RevokeAiActionsForProfileChange();
         ActiveProfileText.Text = "Active profile: " + Selected.Name;
         StatusText.Text = "Active profile changed. Supported AI actions are checked against this profile and the global AI action gate.";
     }
@@ -139,6 +143,7 @@ public partial class PermissionProfilesWindow : Window
         if (wasActive && _profiles.Count > 0)
         {
             PermissionProfileStore.SetActiveName(_profiles[0].Name);
+            if (Owner is MainWindow mainWindow) mainWindow.RevokeAiActionsForProfileChange();
             ActiveProfileText.Text = "Active profile: " + _profiles[0].Name;
         }
         ProfilesList.SelectedIndex = 0;
