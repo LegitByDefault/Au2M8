@@ -275,6 +275,37 @@ public static class AiActionExecutor
         Audit("CreateFile", "Completed", $"Created new file '{fullPath}'.");
     }
 
+    public static async Task EditFileAsync(
+        string path, string content,
+        Func<AiPermissionDecision, Task<bool>>? approve = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        if (System.Text.Encoding.UTF8.GetByteCount(content) > 4 * 1024 * 1024)
+            throw new ArgumentOutOfRangeException(nameof(content), "AI file editing is limited to 4 MB per action.");
+        await AuthorizeAsync(AiPermissionAction.EditFile, path, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
+        var fullPath = Path.GetFullPath(path);
+        if (!File.Exists(fullPath))
+            throw new FileNotFoundException("The file to edit does not exist. Use file.create for a new file.", fullPath);
+        var directory = Path.GetDirectoryName(fullPath)!;
+        var tempPath = Path.Combine(directory, "." + Path.GetFileName(fullPath) + "." + Guid.NewGuid().ToString("N") + ".tmp");
+        var backupPath = fullPath + ".au2m8.bak";
+        if (File.Exists(backupPath))
+            backupPath += "." + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff");
+        try
+        {
+            await File.WriteAllTextAsync(tempPath, content, new UTF8Encoding(false), cancellationToken);
+            EnsureGateOpen(cancellationToken);
+            File.Replace(tempPath, fullPath, backupPath, ignoreMetadataErrors: true);
+            Audit("EditFile", "Completed", $"Edited '{fullPath}' and preserved the previous contents at '{backupPath}'.");
+        }
+        finally
+        {
+            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+        }
+    }
+
     public static async Task CopyFileAsync(
         string sourcePath, string destinationPath,
         Func<AiPermissionDecision, Task<bool>>? approve = null,
