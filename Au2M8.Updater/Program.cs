@@ -139,8 +139,8 @@ internal sealed class UpdateForm : Form
             bool removeUpdater = deleteUpdater.Checked;
             MessageBox.Show(this,
                 status.Text + (removeUpdater
-                    ? "\\n\\nThis updater will now close and remove its own EXE. The downloaded ZIP, if you kept one, is not deleted."
-                    : "\\n\\nThe updater file will be kept."),
+                    ? "\n\nThis updater will now close and remove its own EXE. The downloaded ZIP, if you kept one, is not deleted."
+                    : "\n\nThe updater file will be kept."),
                 "Au2M8 update complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
             install.Enabled = false;
             if (removeUpdater) ScheduleSelfRemoval();
