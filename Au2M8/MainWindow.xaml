@@ -6,7 +6,7 @@
         Foreground="#E1EDF5">
   <Window.Resources>
     <Style x:Key="AiMasterSwitchStyle" TargetType="{x:Type ToggleButton}">
-      <Setter Property="Foreground" Value="#FFF0FF"/>
+      <Setter Property="Foreground" Value="#D8EAF4"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="Padding" Value="16,9"/>
@@ -14,81 +14,18 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="{x:Type ToggleButton}">
-            <Grid>
-              <Border x:Name="SwitchSurface" CornerRadius="18" Padding="14,8"
-                      Background="#321A42" BorderBrush="#F35BFF" BorderThickness="1.8">
-                <Border.Effect>
-                  <DropShadowEffect Color="#F35BFF" BlurRadius="30" ShadowDepth="0" Opacity="1"/>
-                </Border.Effect>
-                <Grid>
-                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  <Ellipse x:Name="ParticleA" Width="4" Height="4" Fill="#FFFFFF" Opacity="0"
-                           HorizontalAlignment="Left" VerticalAlignment="Top" Margin="5,0,0,0"/>
-                  <Ellipse x:Name="ParticleB" Width="3" Height="3" Fill="#FFFFFF" Opacity="0"
-                           HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,0"/>
-                  <Ellipse x:Name="ParticleC" Width="3" Height="3" Fill="#B9FFFF" Opacity="0"
-                           HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,2,0"/>
-                </Grid>
-              </Border>
-            </Grid>
+            <Border x:Name="SwitchSurface" CornerRadius="8" Padding="14,8"
+                    Background="#20364A" BorderBrush="#58758A" BorderThickness="1">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="SwitchSurface" Property="Background" Value="#123B4B"/>
-                <Setter TargetName="SwitchSurface" Property="BorderBrush" Value="#52F4FF"/>
-                <Setter Property="Foreground" Value="#E9FDFF"/>
-                <Trigger.EnterActions>
-                  <BeginStoryboard x:Name="AiGlowOnStoryboard">
-                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                      <ColorAnimation Storyboard.TargetName="SwitchSurface" Storyboard.TargetProperty="(Border.Effect).(DropShadowEffect.Color)"
-                                      From="#36D8FF" To="#C0FFFF" Duration="0:0:0.72"/>
-                      <DoubleAnimation Storyboard.TargetName="SwitchSurface" Storyboard.TargetProperty="(Border.Effect).(DropShadowEffect.BlurRadius)"
-                                       From="24" To="52" Duration="0:0:0.62"/>
-                      <DoubleAnimation Storyboard.TargetName="SwitchSurface" Storyboard.TargetProperty="(Border.Effect).(DropShadowEffect.Opacity)"
-                                       From="0.62" To="1" Duration="0:0:0.48"/>
-                      <DoubleAnimation Storyboard.TargetName="ParticleA" Storyboard.TargetProperty="Opacity"
-                                       From="0.05" To="1" Duration="0:0:0.42"/>
-                      <DoubleAnimation Storyboard.TargetName="ParticleB" Storyboard.TargetProperty="Opacity"
-                                       From="0.08" To="0.92" Duration="0:0:0.55"/>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ParticleC" Storyboard.TargetProperty="Opacity">
-                        <DiscreteDoubleKeyFrame Value="0.05" KeyTime="0:0:0.08"/>
-                        <DiscreteDoubleKeyFrame Value="1" KeyTime="0:0:0.22"/>
-                        <DiscreteDoubleKeyFrame Value="0.12" KeyTime="0:0:0.34"/>
-                        <DiscreteDoubleKeyFrame Value="0.95" KeyTime="0:0:0.48"/>
-                        <DiscreteDoubleKeyFrame Value="0.08" KeyTime="0:0:0.62"/>
-                      </DoubleAnimationUsingKeyFrames>
-                    </Storyboard>
-                  </BeginStoryboard>
-                </Trigger.EnterActions>
-                <Trigger.ExitActions><StopStoryboard BeginStoryboardName="AiGlowOnStoryboard"/></Trigger.ExitActions>
+                <Setter TargetName="SwitchSurface" Property="Background" Value="#174B56"/>
+                <Setter TargetName="SwitchSurface" Property="BorderBrush" Value="#54B9C4"/>
+                <Setter Property="Foreground" Value="#E7FCFF"/>
               </Trigger>
-              <Trigger Property="IsChecked" Value="False">
-                <Setter TargetName="SwitchSurface" Property="Background" Value="#321A42"/>
-                <Setter TargetName="SwitchSurface" Property="BorderBrush" Value="#F35BFF"/>
-                <Setter Property="Foreground" Value="#FFF0FF"/>
-                <Trigger.EnterActions>
-                  <BeginStoryboard x:Name="AiGlowOffStoryboard">
-                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                      <ColorAnimation Storyboard.TargetName="SwitchSurface" Storyboard.TargetProperty="(Border.Effect).(DropShadowEffect.Color)"
-                                      From="#FF48D7" To="#A96BFF" Duration="0:0:0.64"/>
-                      <DoubleAnimation Storyboard.TargetName="SwitchSurface" Storyboard.TargetProperty="(Border.Effect).(DropShadowEffect.BlurRadius)"
-                                       From="26" To="56" Duration="0:0:0.58"/>
-                      <DoubleAnimation Storyboard.TargetName="SwitchSurface" Storyboard.TargetProperty="(Border.Effect).(DropShadowEffect.Opacity)"
-                                       From="0.58" To="1" Duration="0:0:0.42"/>
-                      <DoubleAnimation Storyboard.TargetName="ParticleA" Storyboard.TargetProperty="Opacity"
-                                       From="0.02" To="0.95" Duration="0:0:0.38"/>
-                      <DoubleAnimation Storyboard.TargetName="ParticleB" Storyboard.TargetProperty="Opacity"
-                                       From="0.04" To="0.85" Duration="0:0:0.51"/>
-                      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ParticleC" Storyboard.TargetProperty="Opacity">
-                        <DiscreteDoubleKeyFrame Value="0.04" KeyTime="0:0:0.06"/>
-                        <DiscreteDoubleKeyFrame Value="1" KeyTime="0:0:0.18"/>
-                        <DiscreteDoubleKeyFrame Value="0.1" KeyTime="0:0:0.29"/>
-                        <DiscreteDoubleKeyFrame Value="0.9" KeyTime="0:0:0.43"/>
-                        <DiscreteDoubleKeyFrame Value="0.06" KeyTime="0:0:0.58"/>
-                      </DoubleAnimationUsingKeyFrames>
-                    </Storyboard>
-                  </BeginStoryboard>
-                </Trigger.EnterActions>
-                <Trigger.ExitActions><StopStoryboard BeginStoryboardName="AiGlowOffStoryboard"/></Trigger.ExitActions>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="SwitchSurface" Property="Background" Value="#2A465C"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.58"/>
@@ -227,7 +164,7 @@
       <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
     <Border Grid.Row="0" Background="#17364E" CornerRadius="16" Padding="18" Margin="0,0,0,16">
-      <DockPanel>
+      <DockPanel LastChildFill="False">
         <StackPanel>
           <TextBlock Text="Au2M8" FontSize="30" FontWeight="Bold" Foreground="#EAF7FF"/>
           <TextBlock Text="Local Automation" FontSize="14" FontWeight="SemiBold" Foreground="#EAF7FF" Margin="0,2,0,0"/>
@@ -235,8 +172,8 @@
           <TextBlock x:Name="VersionText" Text="Version: 1.0.0" FontSize="11" Foreground="#B8D5E6" Margin="0,3,0,0"/>
           <TextBlock Text="Developer: Ragnarok" FontSize="11" Foreground="#B8D5E6" Margin="0,3,0,0"/>
         </StackPanel>
-        <Border x:Name="AiStatusGlow" DockPanel.Dock="Right" Background="#102338" BorderBrush="#41647B"
-                BorderThickness="1" CornerRadius="15" Padding="10,6" Margin="10,0,0,0">
+        <Border x:Name="AiStatusGlow" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Top"
+                Background="#102338" BorderBrush="#41647B" BorderThickness="1" CornerRadius="12" Padding="10,6" Margin="10,0,0,0">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <StackPanel Margin="0,0,14,0" VerticalAlignment="Center">
               <TextBlock Text="AI MASTER SWITCH" FontWeight="Bold" FontSize="10" Foreground="#C9E8F5" HorizontalAlignment="Center"/>
