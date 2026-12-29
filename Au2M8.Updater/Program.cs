@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Drawing;
 using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
 using System.Windows.Forms;
@@ -96,9 +97,20 @@ internal sealed class UpdateForm : Form
             }
 
             status.Text = "Installing Au2M8…";
+            using var versionStream = OpenResource("Au2M8.version.txt");
+            using var versionReader = new StreamReader(versionStream);
+            var expectedVersion = versionReader.ReadToEnd().Trim();
+            if (string.IsNullOrWhiteSpace(expectedVersion))
+                throw new InvalidDataException("The updater does not contain the expected package version.");
+
             var safePath = msixPath.Replace("'", "''");
             var command = "$ErrorActionPreference='Stop'; try { Add-AppxPackage -Path '" + safePath +
-                "' -ForceUpdateFromAnyVersion; exit 0 } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }";
+                "' -ForceUpdateFromAnyVersion; $pkg = Get-AppxPackage -Name 'LegitByDefault.Au2M8'; " +
+                "if (-not $pkg) { throw 'Windows does not report Au2M8 as installed.' }; " +
+                "if ($pkg.Version.ToString() -ne '" + expectedVersion.Replace("'", "''") +
+                "') { throw ('Installed version ' + $pkg.Version + ' does not match expected version " + expectedVersion + ".') }; " +
+                "Write-Output ('Verified installed package version ' + $pkg.Version); exit 0 } " +
+                "catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }";
             using var child = new Process();
             child.StartInfo = new ProcessStartInfo {
                 FileName = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe"),
