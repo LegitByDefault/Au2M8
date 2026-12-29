@@ -231,7 +231,7 @@
           <TextBox x:Name="ChatHistoryBox" Height="300" MinHeight="180" IsReadOnly="True" AcceptsReturn="True"
                    TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                    Background="#0F1F2E" BorderBrush="#49677C" BorderThickness="1"/>
-          <TextBox x:Name="ChatInputBox" Height="64" MinHeight="48" AcceptsReturn="True" TextWrapping="Wrap"
+          <TextBox x:Name="ChatInputBox" Height="64" MinHeight="48" AcceptsReturn="True" SpellCheck.IsEnabled="True" TextWrapping="Wrap"
                    VerticalScrollBarVisibility="Auto" Margin="0,6,0,4"
                    KeyDown="ChatInputBox_KeyDown"
                    ToolTip="Type a message. Press Enter to send; Shift+Enter inserts a new line. Turn on the AI master switch first."/>
