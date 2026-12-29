@@ -200,6 +200,8 @@ jobs:
           $updater = 'artifacts/Au2M8-Updater/Au2M8-Updater.exe'
           if (-not (Test-Path $updater)) { throw 'One-click updater executable was not produced.' }
           Copy-Item $updater 'artifacts/Au2M8-Update/Au2M8-Updater.exe' -Force
+          # The EXE embeds the signed MSIX and certificate; remove staging copies to avoid duplication.
+          Remove-Item 'artifacts/Au2M8-Update/Installer' -Recurse -Force
           $size = (Get-Item 'artifacts/Au2M8-Update/Au2M8-Updater.exe').Length
           Write-Host ("One-click updater verified: {0:N1} MiB." -f ($size / 1MB))
 
@@ -208,25 +210,12 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $update = (Resolve-Path 'artifacts/Au2M8-Update').Path
-          $required = @(
-            'Installer/Au2M8.msix',
-            'Installer/Au2M8.cer',
-            'Installer/Install-Au2M8-Update.ps1',
-            'Installer/Trust-Au2M8-Certificate.ps1',
-            'Installer/Uninstall-Au2M8.ps1',
-            'Installer/Remove-Au2M8-Certificate.ps1',
-            'Au2M8-Updater.exe',
-            'README.txt'
-          )
+          $required = @('Au2M8-Updater.exe', 'README.txt')
           foreach ($relative in $required) {
             if (-not (Test-Path (Join-Path $update $relative))) { throw "Lightweight update is missing: $relative" }
           }
-          foreach ($script in @('Installer/Install-Au2M8-Update.ps1', 'Installer/Trust-Au2M8-Certificate.ps1', 'Installer/Uninstall-Au2M8.ps1', 'Installer/Remove-Au2M8-Certificate.ps1')) {
-            $tokens = $null
-            $errors = $null
-            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $update $script), [ref]$tokens, [ref]$errors) | Out-Null
-            if ($errors.Count -gt 0) { throw "PowerShell syntax error in ${script}: $($errors -join '; ')" }
-          }
+          if (Test-Path (Join-Path $update 'Installer/Au2M8.msix')) { throw 'The lightweight update duplicates the MSIX already embedded in Au2M8-Updater.exe.' }
+          if (Test-Path (Join-Path $update 'Installer/Au2M8.cer')) { throw 'The lightweight update duplicates the certificate already embedded in Au2M8-Updater.exe.' }
           $unexpected = Get-ChildItem $update -Recurse -File | Where-Object { $_.Extension -in @('.gguf', '.dll') -or $_.DirectoryName -match '[\\/]Runtime([\\/]|$)' -or $_.DirectoryName -match '[\\/]Models([\\/]|$)' }
           if ($unexpected) { throw 'The lightweight update unexpectedly contains AI model/runtime files.' }
           $bytes = (Get-ChildItem $update -Recurse -File | Measure-Object -Property Length -Sum).Sum
