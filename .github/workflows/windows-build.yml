@@ -175,12 +175,14 @@ jobs:
             'Installer/Au2M8.cer',
             'Installer/Install-Au2M8-Update.ps1',
             'Installer/Trust-Au2M8-Certificate.ps1',
+            'Installer/Uninstall-Au2M8.ps1',
+            'Installer/Remove-Au2M8-Certificate.ps1',
             'README.txt'
           )
           foreach ($relative in $required) {
             if (-not (Test-Path (Join-Path $update $relative))) { throw "Lightweight update is missing: $relative" }
           }
-          foreach ($script in @('Installer/Install-Au2M8-Update.ps1', 'Installer/Trust-Au2M8-Certificate.ps1')) {
+          foreach ($script in @('Installer/Install-Au2M8-Update.ps1', 'Installer/Trust-Au2M8-Certificate.ps1', 'Installer/Uninstall-Au2M8.ps1', 'Installer/Remove-Au2M8-Certificate.ps1')) {
             $tokens = $null
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $update $script), [ref]$tokens, [ref]$errors) | Out-Null
