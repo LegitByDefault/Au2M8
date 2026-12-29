@@ -25,10 +25,16 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Build
-        run: dotnet build .\Au2M8\Au2M8.csproj -c Release
+        shell: pwsh
+        run: |
+          $appVersion = "1.0.$env:GITHUB_RUN_NUMBER"
+          dotnet build .\Au2M8\Au2M8.csproj -c Release -p:Version=$appVersion
 
       - name: Publish self-contained Windows x64 app
-        run: dotnet publish .\Au2M8\Au2M8.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o .\artifacts\Au2M8-win-x64
+        shell: pwsh
+        run: |
+          $appVersion = "1.0.$env:GITHUB_RUN_NUMBER"
+          dotnet publish .\Au2M8\Au2M8.csproj -c Release -r win-x64 --self-contained true -p:Version=$appVersion -p:PublishSingleFile=true -o .\artifacts\Au2M8-win-x64
 
       - name: Smoke test WPF application startup
         shell: pwsh
