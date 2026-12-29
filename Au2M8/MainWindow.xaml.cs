@@ -1174,12 +1174,13 @@ public partial class MainWindow : Window
             "should reference, and choose a refresh schedule per source (every message, 1/5/15 minutes, 1 hour, or manual). " +
             "Refresh selected re-reads a manually selected source. Text is read locally with size limits.\n\n" +
             "11. AI desktop actions: choose a permission profile, then explicitly enable the AI action gate. " +
-            "The local model can request screen reading, mouse movement/clicks, keyboard text, and a limited allowlist of navigation/editing key presses. Each request " +
-            "is checked against the active profile. Revoke AI actions locks the gate immediately; it starts locked " +
-            "after every app launch. Ctrl+Alt+Esc globally revokes AI actions and requests cancellation of playback, screen monitoring, and AI generation; F12 stops playback only. Arbitrary scripts, shell commands, deletion, and file writes are not available " +
-            "to the chat model.\n\n" +
-            "Offline and privacy: Au2M8 is designed to run locally. Recordings are stored on this PC. Chat memory " +
-            "is stored as plain text under LocalAppData\\Au2M8; do not enter passwords. The local model does not connect to a network or cloud service. Developer diagnostics are opt-in and local only; they omit screen/text/recording/chat/file content. Keyboard " +
+            "Supported actions include screen reading/OCR; mouse move, click, scroll and drag; keyboard text and limited navigation keys; " +
+            "scoped file read/list/create/copy/move/delete; launching a local .exe; running a local PowerShell script; and changing the current-user Windows light/dark theme. " +
+            "Every action is checked against the active profile and global gate. High-impact actions can require a separate approval. File creation/copy/move never overwrite existing files; deletion does not remove folders. " +
+            "PowerShell scripts can execute arbitrary code as your Windows account and may access the network. Only approve an exact script you trust. " +
+            "Revoke AI actions cancels in-flight AI work and locks the gate; it starts locked after every app launch. Ctrl+Alt+Esc globally revokes AI actions and requests cancellation of playback, screen monitoring, and AI generation; F12 stops playback only. Arbitrary shell commands are not exposed to the chat model.\n\n" +
+            "Offline and privacy: the Au2M8 app and local model do not connect to a network or cloud service during normal use. Explicitly approved PowerShell scripts may access the network. Recordings are stored on this PC. Chat memory " +
+            "is stored as plain text under LocalAppData\\Au2M8; do not enter passwords. Developer diagnostics are opt-in and local only; they omit screen/text/recording/chat/file content. Keyboard " +
             "recordings may contain sensitive input; review and delete them when no longer needed.\n\n" +
             "Limitations: accessible text depends on what each app exposes to Windows UI Automation. If no " +
             "accessible text is found, the MSIX-installed build tries Windows offline OCR using an installed " +
