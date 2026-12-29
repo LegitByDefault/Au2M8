@@ -43,7 +43,7 @@ jobs:
           $awareness = Get-Content 'Au2M8/MainWindow.ApplicationAwareness.cs' -Raw
           $context = Get-Content 'Au2M8/MainWindow.ChatContext.cs' -Raw
           if ($code -notmatch 'BuildApplicationAwarenessPrompt\(\)') { throw 'Every chat turn must include the live Au2M8 application briefing.' }
-          foreach ($required in @('Active permission profile', 'AI master switch', 'Desktop action gate', 'Current activity', 'Allowed folder scope', 'High-impact approval policy', 'screen.read', 'mouse.move', 'keyboard.type', 'file.read', 'file.create', 'file.edit', 'file.copy', 'file.delete', 'app.launch', 'script.run', 'system.theme')) {
+          foreach ($required in @('Active permission profile', 'AI master switch', 'Desktop action gate', 'Current activity', 'Allowed folder scope', 'High-impact approval policy', 'Main UI tabs', 'Recordings tab', 'Smart Actions tab', 'Queue tab', 'Privacy & Diagnostics tab', 'AutoTransferTextWhenStableCheck', 'RequestTextApprovalCheck', 'screen.read', 'mouse.move', 'keyboard.type', 'file.read', 'file.create', 'file.edit', 'file.copy', 'file.delete', 'app.launch', 'script.run', 'system.theme')) {
             if ($awareness -notmatch [regex]::Escape($required)) { throw "Live application awareness is missing: $required" }
           }
           foreach ($state in @('_aiEnabled', '_recording', '_playing', '_queuePlaying', '_queue.Count', 'AiActionExecutor.IsLocked', 'AiPermissionBroker.GetActiveProfile')) {
