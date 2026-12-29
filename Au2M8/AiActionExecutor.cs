@@ -164,6 +164,38 @@ public static class AiActionExecutor
         return value;
     }
 
+    public static async Task<string> ListDirectoryAsync(
+        string path,
+        Func<AiPermissionDecision, Task<bool>>? approve = null,
+        CancellationToken cancellationToken = default)
+    {
+        await AuthorizeAsync(AiPermissionAction.ReadFile, path, approve, cancellationToken);
+        var fullPath = Path.GetFullPath(path);
+        if (!Directory.Exists(fullPath)) throw new DirectoryNotFoundException("The requested folder does not exist.");
+        var builder = new StringBuilder();
+        builder.AppendLine($"Folder: {fullPath}");
+        var count = 0;
+        foreach (var entry in Directory.EnumerateFileSystemEntries(fullPath, "*", SearchOption.TopDirectoryOnly))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (count >= 200)
+            {
+                builder.AppendLine("[Listing truncated at 200 entries.]");
+                break;
+            }
+            FileAttributes attributes;
+            try { attributes = File.GetAttributes(entry); }
+            catch { continue; }
+            if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
+            var isDirectory = (attributes & FileAttributes.Directory) != 0;
+            var size = isDirectory ? "" : $" ({new FileInfo(entry).Length:N0} bytes)";
+            builder.AppendLine((isDirectory ? "[DIR] " : "[FILE] ") + Path.GetFileName(entry) + size);
+            count++;
+        }
+        Audit("ListDirectory", "Completed", $"Listed '{fullPath}' ({count} entries).");
+        return builder.ToString();
+    }
+
     public static async Task CreateFileAsync(
         string path, string content,
         Func<AiPermissionDecision, Task<bool>>? approve = null,
