@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -65,6 +67,27 @@ public partial class PermissionProfilesWindow : Window
         p.AllowedFolders = string.Join(";", AllowedFoldersBox.Text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         PermissionProfileStore.Save(_profiles);
         StatusText.Text = $"Saved '{p.Name}' locally.";
+    }
+
+    private void OpenActivityHistory_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var folder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Au2M8");
+            Directory.CreateDirectory(folder);
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = "\\"" + folder + "\\"",
+                UseShellExecute = true
+            });
+            StatusText.Text = "Opened local permission and AI action audit history folder.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Could not open activity history: " + ex.Message;
+        }
     }
 
     private void ActivateProfile_Click(object sender, RoutedEventArgs e)
