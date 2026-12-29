@@ -22,12 +22,9 @@ public partial class MainWindow
         try
         {
             Directory.CreateDirectory(DeveloperDiagnostics.DiagnosticsFolder);
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "explorer.exe",
-                Arguments = DeveloperDiagnostics.DiagnosticsFolder,
-                UseShellExecute = true
-            });
+            var start = new ProcessStartInfo { FileName = "explorer.exe", UseShellExecute = true };
+            start.ArgumentList.Add(DeveloperDiagnostics.DiagnosticsFolder);
+            Process.Start(start);
         }
         catch (Exception ex)
         {
@@ -46,10 +43,18 @@ public partial class MainWindow
             return;
         }
 
-        DeveloperDiagnostics.WriteEvent("DiagnosticsSelfTest",
+        var written = DeveloperDiagnostics.WriteEvent("DiagnosticsSelfTest",
             "User-triggered diagnostics write test. No chat, screen, recording, or file content included.");
+        if (!written)
+        {
+            StatusText.Text = "Diagnostics test failed: Au2M8 could not write diagnostics.jsonl.";
+            MessageBox.Show(this, "Au2M8 could not write the diagnostics test event. Check permissions for the local Au2M8 application-data folder.",
+                "Diagnostics write failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
         OpenDiagnosticsFolder_Click(sender, e);
-        StatusText.Text = "Diagnostics test event written locally. Check diagnostics.jsonl in the opened folder.";
+        StatusText.Text = "Diagnostics test event successfully written to diagnostics.jsonl.";
     }
 
 }
