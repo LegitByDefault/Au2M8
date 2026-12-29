@@ -72,7 +72,7 @@ public partial class PermissionProfilesWindow : Window
         if (Selected is null) return;
         PermissionProfileStore.SetActiveName(Selected.Name);
         ActiveProfileText.Text = "Active profile: " + Selected.Name;
-        StatusText.Text = "Active profile changed. Each AI action is checked against this profile and the global AI action gate.";
+        StatusText.Text = "Active profile changed. Supported AI actions are checked against this profile and the global AI action gate.";
     }
 
     private void CreateProfile_Click(object sender, RoutedEventArgs e)
