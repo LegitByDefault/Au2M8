@@ -1190,7 +1190,7 @@ public partial class MainWindow : Window
             "input without using the clipboard.\n\n" +
             "9. Local AI chat: first turn the AI MASTER SWITCH in the top-right header ON. The chat is in the left/main " +
             "column under LOCAL AI CHAT. Type in the box below the conversation and press Enter or click Send. " +
-            "Shift+Enter inserts a new line. Send is unavailable while the AI master switch is OFF; this does not " +
+            "Shift+Enter inserts a new line. Spellcheck is enabled in the chat input. The AI switch has a soft static fog-like halo without particles, bubbles, sparkles, or pulsing; OFFLINE MODE glows green while AI is OFF and is black while AI is ON. Send is unavailable while the AI master switch is OFF; this does not " +
             "affect recording or playback. The bundled Qwen3 model runs on the CPU through llama.cpp; Stop cancels " +
             "generation. Clear chat clears the visible session but keeps saved memory. " +
             "Delete memory permanently deletes the local chat-memory file under LocalAppData\\Au2M8. The model " +
