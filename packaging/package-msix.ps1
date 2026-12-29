@@ -191,7 +191,7 @@ INSTALLER (recommended for Windows OCR):
 5. Launch Au2M8 from the Start menu.
 
 LOCAL AI:
-The bundle includes Qwen3-0.6B Q4_0 and the llama.cpp CPU runtime. Both run locally; the app does not download a model or start a local web server. This is a compact model for basic assistance and is less capable than larger models. See Licenses for license notices.
+The bundle includes Qwen3-0.6B Q4_0 and the llama.cpp CPU runtime. Both run locally; the app does not download a model or expose a web service to your network. While Au2M8 is open, it starts a private HTTP inference process bound only to 127.0.0.1; prompts and responses stay on this PC. This is a compact model for basic assistance and is less capable than larger models. See Licenses for license notices.
 
 OCR:
 The MSIX build uses Windows' built-in offline OCR. An appropriate Windows OCR language pack must already be installed. Au2M8 does not download language packs or send screen contents anywhere.
