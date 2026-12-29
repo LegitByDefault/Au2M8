@@ -28,30 +28,31 @@ public static class DeveloperDiagnostics
 
     public static string DiagnosticsFolder => Folder;
 
-    public static void SetEnabled(bool enabled)
+    public static bool SetEnabled(bool enabled)
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
             File.WriteAllText(SettingsPath, enabled ? "true" : "false");
+            return Enabled == enabled;
         }
-        catch { /* A settings failure must not affect application operation. */ }
+        catch { return false; /* A settings failure must not affect application operation. */ }
     }
 
-    public static void WriteEvent(string category, string detail)
+    public static bool WriteEvent(string category, string detail)
     {
-        if (!Enabled) return;
-        WriteRecord(category, null, detail);
+        if (!Enabled) return false;
+        return WriteRecord(category, null, detail);
     }
 
     public static void WriteException(string category, Exception exception)
     {
         if (!Enabled || exception is null) return;
         // Exception messages are deliberately omitted because they can contain user paths or input.
-        WriteRecord(category, exception, null);
+        _ = WriteRecord(category, exception, null);
     }
 
-    private static void WriteRecord(string category, Exception? exception, string? detail)
+    private static bool WriteRecord(string category, Exception? exception, string? detail)
     {
         try
         {
@@ -78,8 +79,9 @@ public static class DeveloperDiagnostics
                     innerExceptionType = exception?.InnerException?.GetType().FullName
                 };
                 File.AppendAllText(LogPath, JsonSerializer.Serialize(entry) + Environment.NewLine);
+                return File.Exists(LogPath) && new FileInfo(LogPath).Length > 0;
             }
         }
-        catch { /* Diagnostics are best-effort and never interfere with safety controls. */ }
+        catch { return false; /* Diagnostics are best-effort and never interfere with safety controls. */ }
     }
 }
