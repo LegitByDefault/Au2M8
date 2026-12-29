@@ -42,10 +42,10 @@ jobs:
           if ($xaml -notmatch 'x:Name="AiStatusGlow" DockPanel.Dock="Right"') { throw 'The AI switch/status group is not docked at the upper right.' }
           if ($xaml -match 'ParticleA|ParticleB|ParticleC|AiGlowOnStoryboard|AiGlowOffStoryboard|DropShadowEffect') { throw 'Decorative AI switch particles or glow animations were reintroduced.' }
           if ($code -notmatch 'AiStatusGlow\.Effect = null') { throw 'AI switch animated glow cleanup is missing.' }
-          foreach ($action in @('mouse.scroll', 'mouse.drag', 'file.read', 'file.list', 'file.create', 'file.copy', 'file.move', 'file.delete', 'app.launch', 'script.run', 'system.theme')) {
+          foreach ($action in @('mouse.scroll', 'mouse.drag', 'file.read', 'file.list', 'file.create', 'file.edit', 'file.copy', 'file.move', 'file.delete', 'app.launch', 'script.run', 'system.theme')) {
             if ($actions -notmatch [regex]::Escape('"' + $action + '"')) { throw "AI action directive is missing: $action" }
           }
-          foreach ($method in @('ScrollMouseAsync', 'DragMouseAsync', 'ListDirectoryAsync', 'CopyFileAsync', 'MoveFileAsync', 'DeleteFileAsync', 'LaunchApplicationAsync', 'RunPowerShellScriptAsync', 'SetWindowsThemeAsync')) {
+          foreach ($method in @('ScrollMouseAsync', 'DragMouseAsync', 'ListDirectoryAsync', 'EditFileAsync', 'CopyFileAsync', 'MoveFileAsync', 'DeleteFileAsync', 'LaunchApplicationAsync', 'RunPowerShellScriptAsync', 'SetWindowsThemeAsync')) {
             if ($executor -notmatch [regex]::Escape($method)) { throw "AI action executor is missing: $method" }
           }
           Write-Host 'AI switch placement/style and expanded permission-gated action wiring verified.'
