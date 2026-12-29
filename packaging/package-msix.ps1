@@ -268,8 +268,7 @@ RECOMMENDED — ONE-CLICK UPDATER:
 4. Approve the Windows administrator prompt. The updater installs the package and verifies the installed version before reporting success.
 5. Launch Au2M8 from the Start menu.
 
-ALTERNATIVE:
-The Installer folder retains the PowerShell installation helpers for users who prefer to inspect and run the scripts manually.
+The updater is a single self-contained EXE. The signed MSIX and certificate are embedded inside it; they are not included a second time as separate files in the update download.
 
 This package updates the installed app only. It does not include or replace the Qwen3 model or llama.cpp runtime, and it does not delete recordings, chat memory, settings, or permission profiles. Use the full Windows bundle for a first install or if the local AI assets are missing.
 '@
