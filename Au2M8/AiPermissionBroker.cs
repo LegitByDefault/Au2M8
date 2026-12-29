@@ -147,7 +147,8 @@ public static class AiPermissionBroker
         action is AiPermissionAction.ReadFile
             or AiPermissionAction.CreateOrEditFile
             or AiPermissionAction.MoveOrCopyFile
-            or AiPermissionAction.DeleteFile;
+            or AiPermissionAction.DeleteFile
+            or AiPermissionAction.RunScript;
 
     private static bool IsPathAllowed(PermissionProfile profile, string? targetPath)
     {
