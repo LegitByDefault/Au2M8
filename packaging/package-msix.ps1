@@ -263,9 +263,9 @@ Au2M8 lightweight update
 
 RECOMMENDED — ONE-CLICK UPDATER:
 1. Close Au2M8 completely.
-2. Double-click Au2M8-Updater.exe.
-3. Review the included development signing certificate and choose Yes only if you trust the source of this updater.
-4. Approve the Windows administrator prompt. The updater installs the package and verifies the installed version before reporting success.
+2. Double-click Au2M8-Updater.exe and approve the standard Windows administrator prompt.
+3. In the updater window, review the included development signing certificate and choose Yes only if you trust the source of this updater.
+4. The updater installs the package and verifies the installed version before reporting success.
 5. Launch Au2M8 from the Start menu.
 
 The updater is a single self-contained EXE. The signed MSIX and certificate are embedded inside it; they are not included a second time as separate files in the update download.
