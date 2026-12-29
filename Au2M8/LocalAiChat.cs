@@ -42,7 +42,7 @@ public static class LocalAiChat
                 : assistantRules + "\n\nUSER CONFIGURED SYSTEM INSTRUCTIONS:\n" + systemPrompt;
             var messages = new List<object>
             {
-                new { role = "system", content = effectiveSystemPrompt + "\\n\\nCONTEXT AND ACTION RULES:\\n" + conversationPrompt }
+                new { role = "system", content = effectiveSystemPrompt + "\n\nCONTEXT AND ACTION RULES:\n" + conversationPrompt }
             };
             if (history is not null)
             {
