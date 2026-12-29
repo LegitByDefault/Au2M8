@@ -20,6 +20,7 @@ internal sealed class UpdateForm : Form
 {
     private readonly Label status;
     private readonly Button install;
+    private readonly CheckBox deleteUpdater;
     private bool busy;
 
     public UpdateForm()
@@ -45,11 +46,16 @@ internal sealed class UpdateForm : Form
             Text = "Ready. Close Au2M8 before continuing.", Left = 24, Top = 132,
             Width = 500, Height = 48, AutoSize = false, Font = new Font("Segoe UI", 9)
         };
-        install = new Button { Text = "Review and install update", Left = 245, Top = 205, Width = 185, Height = 34 };
-        var close = new Button { Text = "Close", Left = 440, Top = 205, Width = 84, Height = 34 };
+        deleteUpdater = new CheckBox {
+            Text = "Delete this updater after a successful installation",
+            Left = 24, Top = 178, Width = 360, Height = 24, Checked = true,
+            Font = new Font("Segoe UI", 9)
+        };
+        install = new Button { Text = "Review and install update", Left = 245, Top = 215, Width = 185, Height = 34 };
+        var close = new Button { Text = "Close", Left = 440, Top = 215, Width = 84, Height = 34 };
         install.Click += async (_, _) => await InstallAsync();
         close.Click += (_, _) => Close();
-        Controls.AddRange([status, install, close]);
+        Controls.AddRange([status, deleteUpdater, install, close]);
         CancelButton = close;
     }
 
@@ -130,8 +136,14 @@ internal sealed class UpdateForm : Form
                     : detail.Trim());
 
             status.Text = "Update installed successfully. Your local data and AI assets were left untouched. Launch Au2M8 from Start.";
-            MessageBox.Show(this, status.Text, "Au2M8 update complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            bool removeUpdater = deleteUpdater.Checked;
+            MessageBox.Show(this,
+                status.Text + (removeUpdater
+                    ? "\\n\\nThis updater will now close and remove its own EXE. The downloaded ZIP, if you kept one, is not deleted."
+                    : "\\n\\nThe updater file will be kept."),
+                "Au2M8 update complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
             install.Enabled = false;
+            if (removeUpdater) ScheduleSelfRemoval();
         }
         catch (Exception ex)
         {
@@ -144,6 +156,32 @@ internal sealed class UpdateForm : Form
             busy = false;
             if (certPath is not null) try { File.Delete(certPath); } catch { }
             if (msixPath is not null) try { File.Delete(msixPath); } catch { }
+        }
+    }
+
+    private void ScheduleSelfRemoval()
+    {
+        try
+        {
+            var updaterPath = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(updaterPath) || !File.Exists(updaterPath)) return;
+            var scriptPath = Path.Combine(Path.GetTempPath(), "Au2M8-cleanup-" + Guid.NewGuid().ToString("N") + ".cmd");
+            var script = "@echo off\r\ntimeout /t 3 /nobreak >nul\r\ndel /f /q \"" + updaterPath + "\"\r\ndel /f /q \"%~f0\"\r\n";
+            File.WriteAllText(scriptPath, script, System.Text.Encoding.ASCII);
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe",
+                Arguments = "/c \"" + scriptPath + "\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden
+            });
+            Close();
+        }
+        catch
+        {
+            // A cleanup failure must never turn a successful application update into a failure.
+            status.Text = "Update installed. You can delete Au2M8-Updater.exe manually if desired.";
         }
     }
 
