@@ -15,5 +15,6 @@
   <ItemGroup>
     <EmbeddedResource Include="Resources\Au2M8.msix" />
     <EmbeddedResource Include="Resources\Au2M8.cer" />
+    <EmbeddedResource Include="Resources\Au2M8.version.txt" />
   </ItemGroup>
 </Project>
