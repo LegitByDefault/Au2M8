@@ -1,4 +1,6 @@
 using System.IO;
+using System.Diagnostics;
+using Microsoft.Win32;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -179,6 +181,153 @@ public static class AiActionExecutor
         await using var writer = new StreamWriter(stream, new UTF8Encoding(false));
         await writer.WriteAsync(content.AsMemory(), cancellationToken);
         Audit("CreateFile", "Completed", $"Created new file '{fullPath}'.");
+    }
+
+    public static async Task CopyFileAsync(
+        string sourcePath, string destinationPath,
+        Func<AiPermissionDecision, Task<bool>>? approve = null,
+        CancellationToken cancellationToken = default)
+    {
+        await AuthorizeAsync(AiPermissionAction.MoveOrCopyFile, sourcePath, approve, cancellationToken);
+        await AuthorizeAsync(AiPermissionAction.MoveOrCopyFile, destinationPath, approve, cancellationToken);
+        var source = Path.GetFullPath(sourcePath);
+        var destination = Path.GetFullPath(destinationPath);
+        if (!File.Exists(source)) throw new FileNotFoundException("The source file does not exist.", source);
+        if (File.Exists(destination) || Directory.Exists(destination))
+            throw new IOException("The destination already exists. Copy will not overwrite it.");
+        var parent = Path.GetDirectoryName(destination);
+        if (string.IsNullOrWhiteSpace(parent) || !Directory.Exists(parent))
+            throw new DirectoryNotFoundException("The destination folder must already exist.");
+        cancellationToken.ThrowIfCancellationRequested();
+        File.Copy(source, destination, overwrite: false);
+        Audit("CopyFile", "Completed", $"Copied '{source}' to '{destination}'.");
+    }
+
+    public static async Task MoveFileAsync(
+        string sourcePath, string destinationPath,
+        Func<AiPermissionDecision, Task<bool>>? approve = null,
+        CancellationToken cancellationToken = default)
+    {
+        await AuthorizeAsync(AiPermissionAction.MoveOrCopyFile, sourcePath, approve, cancellationToken);
+        await AuthorizeAsync(AiPermissionAction.MoveOrCopyFile, destinationPath, approve, cancellationToken);
+        var source = Path.GetFullPath(sourcePath);
+        var destination = Path.GetFullPath(destinationPath);
+        if (!File.Exists(source)) throw new FileNotFoundException("The source file does not exist.", source);
+        if (File.Exists(destination) || Directory.Exists(destination))
+            throw new IOException("The destination already exists. Move will not overwrite it.");
+        var parent = Path.GetDirectoryName(destination);
+        if (string.IsNullOrWhiteSpace(parent) || !Directory.Exists(parent))
+            throw new DirectoryNotFoundException("The destination folder must already exist.");
+        cancellationToken.ThrowIfCancellationRequested();
+        File.Move(source, destination);
+        Audit("MoveFile", "Completed", $"Moved '{source}' to '{destination}'.");
+    }
+
+    public static async Task DeleteFileAsync(
+        string path,
+        Func<AiPermissionDecision, Task<bool>>? approve = null,
+        CancellationToken cancellationToken = default)
+    {
+        await AuthorizeAsync(AiPermissionAction.DeleteFile, path, approve, cancellationToken);
+        var fullPath = Path.GetFullPath(path);
+        if (!File.Exists(fullPath))
+            throw new FileNotFoundException("The target file does not exist. Directory deletion is not supported.", fullPath);
+        cancellationToken.ThrowIfCancellationRequested();
+        File.Delete(fullPath);
+        Audit("DeleteFile", "Completed", $"Deleted file '{fullPath}'.");
+    }
+
+    public static async Task LaunchApplicationAsync(
+        string executablePath,
+        Func<AiPermissionDecision, Task<bool>>? approve = null,
+        CancellationToken cancellationToken = default)
+    {
+        await AuthorizeAsync(AiPermissionAction.LaunchOrManageApplication, executablePath, approve, cancellationToken);
+        if (!Path.IsPathFullyQualified(executablePath) ||
+            executablePath.StartsWith(@"\\", StringComparison.Ordinal) ||
+            !string.Equals(Path.GetExtension(executablePath), ".exe", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Provide a fully qualified local path to an .exe file; network paths and command strings are not accepted.", nameof(executablePath));
+        var fullPath = Path.GetFullPath(executablePath);
+        if (!File.Exists(fullPath)) throw new FileNotFoundException("The application executable was not found.", fullPath);
+        cancellationToken.ThrowIfCancellationRequested();
+        var process = Process.Start(new ProcessStartInfo { FileName = fullPath, UseShellExecute = true });
+        if (process is null) throw new InvalidOperationException("Windows did not start the requested application.");
+        Audit("LaunchApplication", "Completed", $"Launched '{fullPath}' (PID {process.Id}).");
+    }
+
+    public static async Task<string> RunPowerShellScriptAsync(
+        string scriptPath,
+        Func<AiPermissionDecision, Task<bool>>? approve = null,
+        CancellationToken cancellationToken = default)
+    {
+        await AuthorizeAsync(AiPermissionAction.RunScript, scriptPath, approve, cancellationToken);
+        if (!Path.IsPathFullyQualified(scriptPath) ||
+            !string.Equals(Path.GetExtension(scriptPath), ".ps1", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Provide a fully qualified path to a local .ps1 file.", nameof(scriptPath));
+        var fullPath = Path.GetFullPath(scriptPath);
+        if (!File.Exists(fullPath)) throw new FileNotFoundException("The PowerShell script was not found.", fullPath);
+        var powershell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),
+            "WindowsPowerShell", "v1.0", "powershell.exe");
+        if (!File.Exists(powershell)) throw new FileNotFoundException("Windows PowerShell could not be found.", powershell);
+        var start = new ProcessStartInfo
+        {
+            FileName = powershell,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = Path.GetDirectoryName(fullPath)!
+        };
+        start.ArgumentList.Add("-NoProfile");
+        start.ArgumentList.Add("-NonInteractive");
+        start.ArgumentList.Add("-ExecutionPolicy");
+        start.ArgumentList.Add("Bypass");
+        start.ArgumentList.Add("-File");
+        start.ArgumentList.Add(fullPath);
+        using var process = new Process { StartInfo = start };
+        if (!process.Start()) throw new InvalidOperationException("Windows PowerShell did not start.");
+        using var registration = cancellationToken.Register(() =>
+        {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
+        });
+        var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
+        var errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
+        await process.WaitForExitAsync(cancellationToken);
+        var output = await outputTask;
+        var error = await errorTask;
+        var combined = (output + Environment.NewLine + error).Trim();
+        if (combined.Length > 12000) combined = combined[..12000] + Environment.NewLine + "[Output truncated]";
+        Audit("RunScript", process.ExitCode == 0 ? "Completed" : "Failed",
+            $"Ran '{fullPath}' with exit code {process.ExitCode}.");
+        if (process.ExitCode != 0)
+            throw new InvalidOperationException($"PowerShell script failed with exit code {process.ExitCode}. {combined}");
+        return string.IsNullOrWhiteSpace(combined) ? "Script completed without console output." : combined;
+    }
+
+    public static async Task SetWindowsThemeAsync(
+        string mode,
+        Func<AiPermissionDecision, Task<bool>>? approve = null,
+        CancellationToken cancellationToken = default)
+    {
+        await AuthorizeAsync(AiPermissionAction.ChangeSystemSettings, null, approve, cancellationToken);
+        var value = mode.ToLowerInvariant() switch
+        {
+            "light" => 1,
+            "dark" => 0,
+            _ => throw new ArgumentOutOfRangeException(nameof(mode), "Theme mode must be light or dark.")
+        };
+        cancellationToken.ThrowIfCancellationRequested();
+        const string keyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+        using (var key = Registry.CurrentUser.CreateSubKey(keyPath, writable: true)
+            ?? throw new InvalidOperationException("Windows could not open the current-user theme settings."))
+        {
+            key.SetValue("AppsUseLightTheme", value, RegistryValueKind.DWord);
+            key.SetValue("SystemUsesLightTheme", value, RegistryValueKind.DWord);
+            key.Flush();
+        }
+        Native.SendMessageTimeout(new nint(0xFFFF), 0x001A, 0,
+            "ImmersiveColorSet", 0x0002, 2000, out _);
+        Audit("ChangeSystemTheme", "Completed", $"Changed the current-user Windows theme to {mode}.");
     }
 
     private static async Task AuthorizeAsync(
