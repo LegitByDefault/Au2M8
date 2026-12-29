@@ -33,7 +33,7 @@ public sealed record AiPermissionDecision(
     string? TargetPath);
 
 /// <summary>
-/// Central policy evaluator for future AI-issued actions. It never performs the
+/// Central policy evaluator for supported AI-issued actions. It never performs the
 /// requested operation; callers must obtain an Allowed decision before acting.
 /// ApprovalRequired is deliberately not treated as Allowed.
 /// </summary>
