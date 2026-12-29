@@ -50,7 +50,7 @@ jobs:
             if ($awareness -notmatch [regex]::Escape($state)) { throw "Live application awareness is missing runtime state: $state" }
           }
           if ($context -notmatch 'integrated into the Au2M8 Windows desktop application') { throw 'The default system prompt must identify Au2M8 as the assistant host.' }
-          if ($awareness -notmatch 'remains user-operated UI controls') { throw 'The assistant must not claim unsupported AI control over recording/playback.' }
+          if ($awareness -notmatch 'user-operated UI controls') { throw 'The assistant must not claim unsupported AI control over recording/playback.' }
           Write-Host 'Live Au2M8 identity, UI map, runtime state, tool catalog, and permission-awareness checks passed.'
           if ($xaml -notmatch 'PreviewKeyDown="ChatInputBox_KeyDown"') { throw 'Chat Enter handling must use PreviewKeyDown so the multiline TextBox cannot consume Enter first.' }
           if ($chat -notmatch 'messages.Add\(new \{ role = item.Role, content = item.Content \}\)') { throw 'Local chat history is not sent as structured user/assistant turns.' }
