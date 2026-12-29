@@ -76,12 +76,9 @@ public partial class PermissionProfilesWindow : Window
             var folder = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Au2M8");
             Directory.CreateDirectory(folder);
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "explorer.exe",
-                Arguments = "\\"" + folder + "\\"",
-                UseShellExecute = true
-            });
+            var start = new ProcessStartInfo("explorer.exe") { UseShellExecute = true };
+            start.ArgumentList.Add(folder);
+            Process.Start(start);
             StatusText.Text = "Opened local permission and AI action audit history folder.";
         }
         catch (Exception ex)
