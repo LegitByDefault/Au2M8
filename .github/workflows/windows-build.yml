@@ -40,6 +40,18 @@ jobs:
           $code = Get-Content 'Au2M8/MainWindow.xaml.cs' -Raw
           $chat = Get-Content 'Au2M8/LocalAiChat.cs' -Raw
           $diagnostics = Get-Content 'Au2M8/MainWindow.Diagnostics.cs' -Raw
+          $awareness = Get-Content 'Au2M8/MainWindow.ApplicationAwareness.cs' -Raw
+          $context = Get-Content 'Au2M8/MainWindow.ChatContext.cs' -Raw
+          if ($code -notmatch 'BuildApplicationAwarenessPrompt\(\)') { throw 'Every chat turn must include the live Au2M8 application briefing.' }
+          foreach ($required in @('Active permission profile', 'AI master switch', 'Desktop action gate', 'Current activity', 'Allowed folder scope', 'High-impact approval policy', 'screen.read', 'mouse.move', 'keyboard.type', 'file.read', 'file.create', 'file.edit', 'file.copy', 'file.delete', 'app.launch', 'script.run', 'system.theme')) {
+            if ($awareness -notmatch [regex]::Escape($required)) { throw "Live application awareness is missing: $required" }
+          }
+          foreach ($state in @('_aiEnabled', '_recording', '_playing', '_queuePlaying', '_queue.Count', 'AiActionExecutor.IsLocked', 'AiPermissionBroker.GetActiveProfile')) {
+            if ($awareness -notmatch [regex]::Escape($state)) { throw "Live application awareness is missing runtime state: $state" }
+          }
+          if ($context -notmatch 'integrated into the Au2M8 Windows desktop application') { throw 'The default system prompt must identify Au2M8 as the assistant host.' }
+          if ($awareness -notmatch 'remains user-operated UI controls') { throw 'The assistant must not claim unsupported AI control over recording/playback.' }
+          Write-Host 'Live Au2M8 identity, UI map, runtime state, tool catalog, and permission-awareness checks passed.'
           if ($xaml -notmatch 'PreviewKeyDown="ChatInputBox_KeyDown"') { throw 'Chat Enter handling must use PreviewKeyDown so the multiline TextBox cannot consume Enter first.' }
           if ($chat -notmatch 'messages.Add\(new \{ role = item.Role, content = item.Content \}\)') { throw 'Local chat history is not sent as structured user/assistant turns.' }
           if ($code -notmatch '_savedChatMemory.TakeLast\(12\).SkipLast\(1\).ToList\(\)') { throw 'The current user message must be sent once, after prior structured history.' }
