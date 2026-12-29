@@ -790,13 +790,22 @@ public partial class MainWindow : Window
                 {
                     var result = await ScreenTextReader.ReadAccessibleTextAsync(
                         step.X, step.Y, step.Width, step.Height, _monitorCts.Token);
-                    RecognizedTextBox.Text = result.Text;
-                    _recognizedScreenText = result.Text;
-                    TextReadCoverageText.Text = result.CoverageNote;
-                    if (!string.IsNullOrWhiteSpace(result.Text))
+                    var recognizedText = result.Text;
+                    var coverage = result.CoverageNote;
+                    if (string.IsNullOrWhiteSpace(recognizedText))
+                    {
+                        var ocrResult = await ScreenOcrReader.ReadScreenRegionAsync(
+                            step.X, step.Y, step.Width, step.Height, _monitorCts.Token);
+                        recognizedText = ocrResult.Text;
+                        coverage += " " + ocrResult.CoverageNote;
+                    }
+                    RecognizedTextBox.Text = recognizedText;
+                    _recognizedScreenText = recognizedText;
+                    TextReadCoverageText.Text = coverage;
+                    if (!string.IsNullOrWhiteSpace(recognizedText))
                         TransferRecognizedText();
                     else
-                        StatusText.Text = $"Step {index + 1}: no accessible text was exposed; OCR fallback is not yet implemented.";
+                        StatusText.Text = $"Step {index + 1}: no accessible or OCR text was detected. {coverage}";
                 }
             }
             StatusText.Text = $"Monitor sequence completed ({item.MonitorSteps.Count} step(s)).";
