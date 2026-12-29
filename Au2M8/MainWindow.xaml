@@ -215,7 +215,9 @@
       <DockPanel>
         <StackPanel>
           <TextBlock Text="Au2M8" FontSize="30" FontWeight="Bold" Foreground="#EAF7FF"/>
-          <TextBlock Text="Local automation. Your recordings stay on this PC." FontSize="13" Foreground="#B8D5E6"/>
+          <TextBlock Text="Local Automation" FontSize="14" FontWeight="SemiBold" Foreground="#EAF7FF" Margin="0,2,0,0"/>
+          <TextBlock Text="(Your recordings stay on this PC)" FontSize="12" Foreground="#B8D5E6"/>
+          <TextBlock x:Name="VersionText" Text="Version: 1.0.0" FontSize="11" Foreground="#B8D5E6" Margin="0,3,0,0"/>
           <TextBlock Text="Developer: Ragnarok" FontSize="11" Foreground="#B8D5E6" Margin="0,3,0,0"/>
         </StackPanel>
         <Border x:Name="AiStatusGlow" DockPanel.Dock="Right" Background="#102338" BorderBrush="#41647B"
