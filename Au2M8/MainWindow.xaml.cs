@@ -1176,7 +1176,7 @@ public partial class MainWindow : Window
             "11. AI desktop actions: choose a permission profile, then explicitly enable the AI action gate. " +
             "Supported actions include screen reading/OCR; mouse move, click, scroll and drag; keyboard text and limited navigation keys; " +
             "scoped file read/list/create/edit/copy/move/delete; launching a local .exe; running a local PowerShell script; and changing the current-user Windows light/dark theme. " +
-            "Every action is checked against the active profile and global gate. High-impact actions can require a separate approval. File creation/copy/move never overwrite existing files; deletion does not remove folders. " +
+            "Every action is checked against the active profile and global gate. High-impact actions can require a separate approval. File creation/copy/move never overwrite existing files; editing preserves a `.au2m8.bak` backup; deletion does not remove folders. " +
             "PowerShell scripts can execute arbitrary code as your Windows account and may access the network. Only approve an exact script you trust. " +
             "Revoke AI actions cancels in-flight AI work and locks the gate; it starts locked after every app launch. Ctrl+Alt+Esc globally revokes AI actions and requests cancellation of playback, screen monitoring, and AI generation; F12 stops playback only. Arbitrary shell commands are not exposed to the chat model.\n\n" +
             "Offline and privacy: the Au2M8 app and local model do not connect to a network or cloud service during normal use. Explicitly approved PowerShell scripts may access the network. Recordings are stored on this PC. Chat memory " +
