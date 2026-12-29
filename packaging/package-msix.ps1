@@ -256,7 +256,7 @@ if (-not (Test-Path $model) -or -not (Test-Path $server)) {
 Write-Host 'Au2M8 update installed. Your local data and AI assets were left in place. Launch Au2M8 from Start.'
 '@
 Set-Content -Path (Join-Path $updateInstaller 'Install-Au2M8-Update.ps1') -Value $updateInstall -Encoding UTF8
-@'
+$updateReadme = @'
 Au2M8 lightweight update
 
 1. Close Au2M8 completely.
@@ -266,5 +266,6 @@ Au2M8 lightweight update
 5. Approve the Windows administrator prompt to trust the build certificate.
 
 This package updates the installed app only. It does not include or replace the Qwen3 model or llama.cpp runtime, and it does not delete recordings, chat memory, settings, or permission profiles. Use the full Windows bundle for a first install or if the local AI assets are missing.
-'@ | Set-Content -Path (Join-Path $updateRoot 'README.txt') -Encoding UTF8
+'@
+Set-Content -Path (Join-Path $updateRoot 'README.txt') -Value $updateReadme -Encoding UTF8
 Write-Host "Created lightweight update folder: $updateRoot"
