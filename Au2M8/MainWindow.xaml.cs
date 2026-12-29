@@ -1011,6 +1011,7 @@ public partial class MainWindow : Window
     {
         var builder = new StringBuilder();
         builder.AppendLine("Use the numbered chat context panels and conversation history as context. Answer the latest user message.");
+        builder.AppendLine("Current Au2M8 application version: " + GetDisplayedVersion() + ". If asked what version is running, state this exact version; never guess.");
         builder.AppendLine("If you add a durable fact or preference to your own AI NOTES panel, append one exact marker [[AU2M8_AI_NOTE: concise note]] at the end. Do not use it for temporary details or routine replies.");
         builder.AppendLine(BuildChatContextPrompt());
         builder.AppendLine("Conversation history is supplied separately as structured user and assistant turns. Answer only the newest user turn.");
