@@ -214,6 +214,8 @@ Remove-Item $updateRoot -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $updateInstaller | Out-Null
 Copy-Item $msix (Join-Path $updateInstaller 'Au2M8.msix') -Force
 Copy-Item (Join-Path $installer 'Au2M8.cer') (Join-Path $updateInstaller 'Au2M8.cer') -Force
+Copy-Item (Join-Path $installer 'Uninstall-Au2M8.ps1') $updateInstaller -Force
+Copy-Item (Join-Path $installer 'Remove-Au2M8-Certificate.ps1') $updateInstaller -Force
 
 $trustContent = @'
 param([Parameter(Mandatory = $true)][string]$CertificatePath)
