@@ -955,6 +955,23 @@ public partial class MainWindow : Window
         return builder.ToString();
     }
 
+    private void ChatInputBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        // Enter sends; Shift+Enter preserves a multiline editing path.
+        if (e.Key != System.Windows.Input.Key.Enter ||
+            System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift))
+            return;
+
+        e.Handled = true;
+        if (!SendChatButton.IsEnabled)
+        {
+            ChatMemoryStatusText.Text = "Turn on the AI master switch to send a message. Recording and playback work independently.";
+            return;
+        }
+
+        SendChat_Click(SendChatButton, new RoutedEventArgs());
+    }
+
     private async void SendChat_Click(object sender, RoutedEventArgs e)
     {
         var message = ChatInputBox.Text.Trim();
@@ -1118,8 +1135,11 @@ public partial class MainWindow : Window
             "countdown and leave its intended input field focused. Automatic transfer after stability is enabled by " +
             "default; enable Request Approval to preview and approve each transfer. Text is sent as Unicode keyboard " +
             "input without using the clipboard.\n\n" +
-            "9. Local AI chat: type a question and click Send. The bundled Qwen3 model runs on the CPU through " +
-            "llama.cpp; Stop cancels generation. Clear chat clears the visible session but keeps saved memory. " +
+            "9. Local AI chat: first turn the AI MASTER SWITCH in the top-right header ON. The chat is in the left/main " +
+            "column under LOCAL AI CHAT. Type in the box below the conversation and press Enter or click Send. " +
+            "Shift+Enter inserts a new line. Send is unavailable while the AI master switch is OFF; this does not " +
+            "affect recording or playback. The bundled Qwen3 model runs on the CPU through llama.cpp; Stop cancels " +
+            "generation. Clear chat clears the visible session but keeps saved memory. " +
             "Delete memory permanently deletes the local chat-memory file under LocalAppData\\Au2M8. The model " +
             "is small and intended for basic assistance; it is less capable than larger models.\n\n" +
             "10. Chat context panels: AI Notes are assistant-owned; Your Notes and Hardline Instructions are yours. " +
