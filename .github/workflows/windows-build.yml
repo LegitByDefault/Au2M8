@@ -178,7 +178,7 @@ jobs:
             $tokens = $null
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $update $script), [ref]$tokens, [ref]$errors) | Out-Null
-            if ($errors.Count -gt 0) { throw "PowerShell syntax error in $script: $($errors -join '; ')" }
+            if ($errors.Count -gt 0) { throw "PowerShell syntax error in ${script}: $($errors -join '; ')" }
           }
           $unexpected = Get-ChildItem $update -Recurse -File | Where-Object { $_.Extension -in @('.gguf', '.dll') -or $_.DirectoryName -match '[\\/]Runtime([\\/]|$)' -or $_.DirectoryName -match '[\\/]Models([\\/]|$)' }
           if ($unexpected) { throw 'The lightweight update unexpectedly contains AI model/runtime files.' }
