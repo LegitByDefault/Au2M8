@@ -41,6 +41,7 @@ public static class AiActionExecutor
         CancellationToken cancellationToken = default)
     {
         await AuthorizeAsync(AiPermissionAction.ReadScreen, null, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         var result = await ScreenTextReader.ReadAccessibleTextAsync(x, y, width, height, cancellationToken);
         if (string.IsNullOrWhiteSpace(result.Text))
         {
@@ -65,6 +66,7 @@ public static class AiActionExecutor
         CancellationToken cancellationToken = default)
     {
         await AuthorizeAsync(AiPermissionAction.ControlMouse, null, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         if (!Native.SetCursorPos(x, y))
             throw new InvalidOperationException("Windows rejected the requested mouse movement.");
@@ -77,6 +79,7 @@ public static class AiActionExecutor
         CancellationToken cancellationToken = default)
     {
         await AuthorizeAsync(AiPermissionAction.ControlMouse, null, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var (down, up) = button.ToUpperInvariant() switch
         {
@@ -99,6 +102,7 @@ public static class AiActionExecutor
         ArgumentNullException.ThrowIfNull(text);
         if (text.Length > 100_000) throw new ArgumentOutOfRangeException(nameof(text), "Text is limited to 100,000 characters per action.");
         await AuthorizeAsync(AiPermissionAction.ControlKeyboard, null, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         for (var offset = 0; offset < text.Length; offset++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -122,6 +126,7 @@ public static class AiActionExecutor
         CancellationToken cancellationToken = default)
     {
         await AuthorizeAsync(AiPermissionAction.ControlKeyboard, null, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         if (virtualKey == 0) throw new ArgumentOutOfRangeException(nameof(virtualKey));
         cancellationToken.ThrowIfCancellationRequested();
         var down = VirtualKeyInput(virtualKey, false);
@@ -156,6 +161,7 @@ public static class AiActionExecutor
         CancellationToken cancellationToken = default)
     {
         await AuthorizeAsync(AiPermissionAction.ReadFile, path, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         var info = new FileInfo(path);
         if (!info.Exists) throw new FileNotFoundException("The requested file does not exist.", path);
         if (info.Length > 4 * 1024 * 1024) throw new IOException("AI file reading is limited to 4 MB per action.");
@@ -170,6 +176,7 @@ public static class AiActionExecutor
         CancellationToken cancellationToken = default)
     {
         await AuthorizeAsync(AiPermissionAction.ReadFile, path, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         var fullPath = Path.GetFullPath(path);
         if (!Directory.Exists(fullPath)) throw new DirectoryNotFoundException("The requested folder does not exist.");
         var builder = new StringBuilder();
@@ -203,6 +210,7 @@ public static class AiActionExecutor
     {
         ArgumentNullException.ThrowIfNull(content);
         await AuthorizeAsync(AiPermissionAction.CreateOrEditFile, path, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         var fullPath = Path.GetFullPath(path);
         var parent = Path.GetDirectoryName(fullPath);
         if (string.IsNullOrWhiteSpace(parent) || !Directory.Exists(parent))
@@ -221,7 +229,9 @@ public static class AiActionExecutor
         CancellationToken cancellationToken = default)
     {
         await AuthorizeAsync(AiPermissionAction.MoveOrCopyFile, sourcePath, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         await AuthorizeAsync(AiPermissionAction.MoveOrCopyFile, destinationPath, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         var source = Path.GetFullPath(sourcePath);
         var destination = Path.GetFullPath(destinationPath);
         if (!File.Exists(source)) throw new FileNotFoundException("The source file does not exist.", source);
@@ -241,7 +251,9 @@ public static class AiActionExecutor
         CancellationToken cancellationToken = default)
     {
         await AuthorizeAsync(AiPermissionAction.MoveOrCopyFile, sourcePath, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         await AuthorizeAsync(AiPermissionAction.MoveOrCopyFile, destinationPath, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         var source = Path.GetFullPath(sourcePath);
         var destination = Path.GetFullPath(destinationPath);
         if (!File.Exists(source)) throw new FileNotFoundException("The source file does not exist.", source);
@@ -261,6 +273,7 @@ public static class AiActionExecutor
         CancellationToken cancellationToken = default)
     {
         await AuthorizeAsync(AiPermissionAction.DeleteFile, path, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         var fullPath = Path.GetFullPath(path);
         if (!File.Exists(fullPath))
             throw new FileNotFoundException("The target file does not exist. Directory deletion is not supported.", fullPath);
@@ -275,6 +288,7 @@ public static class AiActionExecutor
         CancellationToken cancellationToken = default)
     {
         await AuthorizeAsync(AiPermissionAction.LaunchOrManageApplication, executablePath, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         if (!Path.IsPathFullyQualified(executablePath) ||
             executablePath.StartsWith(@"\\", StringComparison.Ordinal) ||
             !string.Equals(Path.GetExtension(executablePath), ".exe", StringComparison.OrdinalIgnoreCase))
@@ -293,6 +307,7 @@ public static class AiActionExecutor
         CancellationToken cancellationToken = default)
     {
         await AuthorizeAsync(AiPermissionAction.RunScript, scriptPath, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         if (!Path.IsPathFullyQualified(scriptPath) ||
             !string.Equals(Path.GetExtension(scriptPath), ".ps1", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Provide a fully qualified path to a local .ps1 file.", nameof(scriptPath));
@@ -342,6 +357,7 @@ public static class AiActionExecutor
         CancellationToken cancellationToken = default)
     {
         await AuthorizeAsync(AiPermissionAction.ChangeSystemSettings, null, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
         var value = mode.ToLowerInvariant() switch
         {
             "light" => 1,
@@ -360,6 +376,13 @@ public static class AiActionExecutor
         Native.SendMessageTimeout(new nint(0xFFFF), 0x001A, 0,
             "ImmersiveColorSet", 0x0002, 2000, out _);
         Audit("ChangeSystemTheme", "Completed", $"Changed the current-user Windows theme to {mode}.");
+    }
+
+    private static void EnsureGateOpen(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (IsLocked)
+            throw new UnauthorizedAccessException("AI action access was revoked before the action could execute.");
     }
 
     private static async Task AuthorizeAsync(
