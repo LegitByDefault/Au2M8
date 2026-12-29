@@ -192,6 +192,55 @@ public static class AiActionExecutor
         Audit("ControlKeyboard", "Completed", $"Pressed virtual key 0x{virtualKey:X2}.");
     }
 
+    public static async Task PressShortcutAsync(
+        string shortcut,
+        Func<AiPermissionDecision, Task<bool>>? approve = null,
+        CancellationToken cancellationToken = default)
+    {
+        var (modifiers, key) = shortcut.ToUpperInvariant() switch
+        {
+            "CTRL+C" => (new ushort[] { 0x11 }, (ushort)0x43),
+            "CTRL+V" => (new ushort[] { 0x11 }, (ushort)0x56),
+            "CTRL+X" => (new ushort[] { 0x11 }, (ushort)0x58),
+            "CTRL+S" => (new ushort[] { 0x11 }, (ushort)0x53),
+            "CTRL+F" => (new ushort[] { 0x11 }, (ushort)0x46),
+            "CTRL+A" => (new ushort[] { 0x11 }, (ushort)0x41),
+            "CTRL+Z" => (new ushort[] { 0x11 }, (ushort)0x5A),
+            "CTRL+Y" => (new ushort[] { 0x11 }, (ushort)0x59),
+            "CTRL+SHIFT+S" => (new ushort[] { 0x11, 0x10 }, (ushort)0x53),
+            "ALT+TAB" => (new ushort[] { 0x12 }, (ushort)0x09),
+            "WIN+E" => (new ushort[] { 0x5B }, (ushort)0x45),
+            _ => throw new ArgumentOutOfRangeException(nameof(shortcut), "Allowed shortcuts: Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+S, Ctrl+F, Ctrl+A, Ctrl+Z, Ctrl+Y, Ctrl+Shift+S, Alt+Tab, Win+E.")
+        };
+        await AuthorizeAsync(AiPermissionAction.ControlKeyboard, null, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
+        var pressed = new List<ushort>();
+        try
+        {
+            foreach (var modifier in modifiers)
+            {
+                EnsureGateOpen(cancellationToken);
+                if (Native.SendInput(1, new[] { VirtualKeyInput(modifier, false) }, Marshal.SizeOf<Native.INPUT>()) != 1)
+                    throw new InvalidOperationException("Windows rejected a keyboard shortcut modifier.");
+                pressed.Add(modifier);
+            }
+            EnsureGateOpen(cancellationToken);
+            if (Native.SendInput(1, new[] { VirtualKeyInput(key, false) }, Marshal.SizeOf<Native.INPUT>()) != 1)
+                throw new InvalidOperationException("Windows rejected the keyboard shortcut key.");
+            if (Native.SendInput(1, new[] { VirtualKeyInput(key, true) }, Marshal.SizeOf<Native.INPUT>()) != 1)
+                throw new InvalidOperationException("Windows rejected the keyboard shortcut key-release event.");
+        }
+        finally
+        {
+            foreach (var modifier in pressed.AsEnumerable().Reverse())
+            {
+                try { Native.SendInput(1, new[] { VirtualKeyInput(modifier, true) }, Marshal.SizeOf<Native.INPUT>()); }
+                catch { /* Best-effort modifier release during cancellation or failure. */ }
+            }
+        }
+        Audit("ControlKeyboard", "Completed", $"Pressed shortcut '{shortcut}'.");
+    }
+
     private static Native.INPUT VirtualKeyInput(ushort value, bool keyUp) => new()
     {
         type = Native.InputKeyboard,
