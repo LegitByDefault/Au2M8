@@ -195,7 +195,9 @@
                    TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                    Background="#F5F9FC" BorderBrush="#9FB9C9" BorderThickness="1"/>
           <TextBox x:Name="ChatInputBox" Height="64" MinHeight="48" AcceptsReturn="True" TextWrapping="Wrap"
-                   VerticalScrollBarVisibility="Auto" Margin="0,6,0,4" ToolTip="Type a message for the local AI assistant."/>
+                   VerticalScrollBarVisibility="Auto" Margin="0,6,0,4"
+                   KeyDown="ChatInputBox_KeyDown"
+                   ToolTip="Type a message. Press Enter to send; Shift+Enter inserts a new line. Turn on the AI master switch first."/>
           <WrapPanel Margin="0,2,0,4">
             <Button x:Name="SendChatButton" Content="Send" Click="SendChat_Click" Background="#174D78" Foreground="White"/>
             <Button x:Name="StopChatButton" Content="Stop" Click="StopChat_Click" IsEnabled="False"/>
