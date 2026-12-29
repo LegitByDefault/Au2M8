@@ -50,7 +50,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        VersionText.Text = $"Version: {typeof(MainWindow).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false).OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"}";
+        VersionText.Text = $"Version: {GetDisplayedVersion()}";
         Directory.CreateDirectory(SaveFolder);
         RecordingsList.ItemsSource = _recordings;
         QueueList.ItemsSource = _queue;
@@ -72,6 +72,26 @@ public partial class MainWindow : Window
         LoadSavedRecordings();
         LoadChatMemory();
         LoadChatContext();
+    }
+
+    private static string GetDisplayedVersion()
+    {
+        // Prefer the installed MSIX identity; assembly metadata can be stale.
+        // Portable/development launches fall back to the assembly informational version.
+        try
+        {
+            var version = Windows.ApplicationModel.Package.Current.Id.Version;
+            return $"{version.Major}.{version.Minor}.{version.Build}.{version.Revision}";
+        }
+        catch (InvalidOperationException)
+        {
+            return typeof(MainWindow).Assembly.GetCustomAttributes(
+                typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+                .OfType<System.Reflection.AssemblyInformationalVersionAttribute>()
+                .FirstOrDefault()?.InformationalVersion
+                ?? typeof(MainWindow).Assembly.GetName().Version?.ToString(3)
+                ?? "1.0.0";
+        }
     }
 
     private void Recorder_EventAdded(object? sender, EventArgs e)
