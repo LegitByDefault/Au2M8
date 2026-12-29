@@ -35,6 +35,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $xaml = Get-Content 'Au2M8/MainWindow.xaml' -Raw
+          if ($xaml -notmatch 'PART_SelectedContentHost') { throw 'The tab content presenter is missing; themed content may fall back to a white system surface.' }
+          if ($xaml -notmatch 'Background="\{TemplateBinding Background\}"') { throw 'The tab content background is not explicitly bound to the dark theme.' }
           $code = Get-Content 'Au2M8/MainWindow.xaml.cs' -Raw
           $actions = Get-Content 'Au2M8/MainWindow.AiActions.cs' -Raw
           $executor = Get-Content 'Au2M8/AiActionExecutor.cs' -Raw
