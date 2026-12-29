@@ -39,7 +39,7 @@
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel Grid.Row="0" Margin="0,0,0,12">
       <TextBlock Text="PERMISSION MANAGER" FontSize="22" FontWeight="Bold"/>
-      <TextBlock Text="Profiles define what Au2M8 may eventually authorize the local AI to do. Settings are stored locally." TextWrapping="Wrap" Foreground="#A9BFCE"/>
+      <TextBlock Text="Profiles define what Au2M8 may authorize the local AI to do. Settings are stored locally. Saving the active profile or switching profiles cancels in-flight AI work and locks the action gate." TextWrapping="Wrap" Foreground="#A9BFCE"/>
       <TextBlock x:Name="ActiveProfileText" FontWeight="Bold" Foreground="#83F2B0" Margin="0,5,0,0"/>
     </StackPanel>
     <Grid Grid.Row="1">
