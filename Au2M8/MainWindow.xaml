@@ -171,6 +171,29 @@
         </Trigger>
       </Style.Triggers>
     </Style>
+    <Style TargetType="{x:Type TabControl}">
+      <Setter Property="Background" Value="#16283A"/>
+      <Setter Property="Foreground" Value="#E1EDF5"/>
+      <Setter Property="BorderBrush" Value="#38546A"/>
+    </Style>
+    <Style TargetType="{x:Type TabItem}">
+      <Setter Property="Background" Value="#20364A"/>
+      <Setter Property="Foreground" Value="#C9DCE8"/>
+      <Setter Property="BorderBrush" Value="#38546A"/>
+      <Setter Property="Padding" Value="12,7"/>
+      <Setter Property="Margin" Value="2,2,2,0"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Style.Triggers>
+        <Trigger Property="IsSelected" Value="True">
+          <Setter Property="Background" Value="#16283A"/>
+          <Setter Property="Foreground" Value="#FFFFFF"/>
+          <Setter Property="BorderBrush" Value="#4E9CC5"/>
+        </Trigger>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
     <Style TargetType="{x:Type GroupBox}">
       <Setter Property="Foreground" Value="#DCEAF3"/>
       <Setter Property="BorderBrush" Value="#38546A"/>
