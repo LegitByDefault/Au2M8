@@ -36,6 +36,8 @@ public partial class MainWindow
                     "screen.read" => await ExecuteScreenReadDirectiveAsync(root, cancellationToken),
                     "mouse.move" => await ExecuteMouseMoveDirectiveAsync(root, cancellationToken),
                     "mouse.click" => await ExecuteMouseClickDirectiveAsync(root, cancellationToken),
+                    "mouse.scroll" => await ExecuteMouseScrollDirectiveAsync(root, cancellationToken),
+                    "mouse.drag" => await ExecuteMouseDragDirectiveAsync(root, cancellationToken),
                     "keyboard.type" => await ExecuteKeyboardTypeDirectiveAsync(root, cancellationToken),
                     "keyboard.press" => await ExecuteKeyboardPressDirectiveAsync(root, cancellationToken),
                     "file.read" => await ExecuteFileReadDirectiveAsync(root, cancellationToken),
@@ -47,7 +49,7 @@ public partial class MainWindow
                     "app.launch" => await ExecuteAppLaunchDirectiveAsync(root, cancellationToken),
                     "script.run" => await ExecuteScriptDirectiveAsync(root, cancellationToken),
                     "system.theme" => await ExecuteSystemThemeDirectiveAsync(root, cancellationToken),
-                    _ => throw new InvalidOperationException("Unsupported action type. Allowed: screen.read, mouse.move, mouse.click, keyboard.type, keyboard.press, file.read, file.list, file.create, file.copy, file.move, file.delete, app.launch, script.run, system.theme.")
+                    _ => throw new InvalidOperationException("Unsupported action type. Allowed: screen.read, mouse.move, mouse.click, mouse.scroll, mouse.drag, keyboard.type, keyboard.press, file.read, file.list, file.create, file.copy, file.move, file.delete, app.launch, script.run, system.theme.")
                 };
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -96,6 +98,32 @@ public partial class MainWindow
         await AiActionExecutor.MoveMouseAsync(x, y, ApproveAiActionAsync, cancellationToken);
         await AiActionExecutor.ClickMouseAsync(button, ApproveAiActionAsync, cancellationToken);
         return $"[Mouse {button.ToLowerInvariant()} click completed at ({x}, {y}).]";
+    }
+
+    private async Task<string> ExecuteMouseScrollDirectiveAsync(JsonElement root, CancellationToken cancellationToken)
+    {
+        var steps = GetInt(root, "steps", 0);
+        await AiActionExecutor.ScrollMouseAsync(steps, ApproveAiActionAsync, cancellationToken);
+        return $"[Scrolled {steps} wheel step(s).]";
+    }
+
+    private async Task<string> ExecuteMouseDragDirectiveAsync(JsonElement root, CancellationToken cancellationToken)
+    {
+        var startX = GetInt(root, "startX", -1);
+        var startY = GetInt(root, "startY", -1);
+        var endX = GetInt(root, "endX", -1);
+        var endY = GetInt(root, "endY", -1);
+        ValidateDesktopPoint(startX, startY);
+        ValidateDesktopPoint(endX, endY);
+        var button = root.TryGetProperty("button", out var buttonElement) ? buttonElement.GetString() ?? "Left" : "Left";
+        await AiActionExecutor.DragMouseAsync(startX, startY, endX, endY, button, ApproveAiActionAsync, cancellationToken);
+        return $"[Dragged with {button} from ({startX}, {startY}) to ({endX}, {endY}).]";
+    }
+
+    private static void ValidateDesktopPoint(int x, int y)
+    {
+        if (x < 0 || y < 0 || x >= SystemParameters.VirtualScreenWidth || y >= SystemParameters.VirtualScreenHeight)
+            throw new InvalidOperationException("Mouse coordinates must be inside the visible virtual desktop.");
     }
 
     private async Task<string> ExecuteKeyboardTypeDirectiveAsync(JsonElement root, CancellationToken cancellationToken)
