@@ -10,12 +10,11 @@ New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $OutputDirectory = (Resolve-Path $OutputDirectory).Path
 $AiAssetsDirectory = (Resolve-Path $AiAssetsDirectory).Path
 $bundleRoot = Join-Path $OutputDirectory 'Au2M8-Windows-Bundle'
-$portable = Join-Path $bundleRoot 'Portable'
 $installer = Join-Path $bundleRoot 'Installer'
 $stage = Join-Path $OutputDirectory 'msix-stage'
 Remove-Item $bundleRoot, $stage -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force -Path $portable, $installer, $stage | Out-Null
-Copy-Item (Join-Path $PublishDirectory '*') $portable -Recurse -Force
+New-Item -ItemType Directory -Force -Path $bundleRoot, $installer, $stage | Out-Null
+Copy-Item (Join-Path $PublishDirectory '*') $bundleRoot -Recurse -Force
 Copy-Item (Join-Path $PublishDirectory '*') $stage -Recurse -Force
 
 # The model/runtime are shipped once in the bundle. The MSIX installer copies them
@@ -23,7 +22,7 @@ Copy-Item (Join-Path $PublishDirectory '*') $stage -Recurse -Force
 foreach ($folder in @('Runtime', 'Models', 'Licenses')) {
     $source = Join-Path $AiAssetsDirectory $folder
     if (-not (Test-Path $source)) { throw "Required offline AI asset folder is missing: $source" }
-    Copy-Item $source (Join-Path $portable $folder) -Recurse -Force
+    Copy-Item $source (Join-Path $bundleRoot $folder) -Recurse -Force
 }
 
 # Generate the package's required PNG logos using only Windows System.Drawing.
@@ -112,7 +111,7 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $certificatePath = Join-Path $here 'Au2M8.cer'
 $package = Join-Path $here 'Au2M8.msix'
 $bundleRoot = Split-Path -Parent $here
-$portable = Join-Path $bundleRoot 'Portable'
+$portable = $bundleRoot
 $certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
 Write-Host "This will trust the Au2M8 development signing certificate in Local Machine\Trusted People."
 Write-Host "Subject: $($certificate.Subject)"
@@ -181,18 +180,18 @@ Au2M8 Windows build
 
 PORTABLE:
 1. Extract the entire Au2M8-Windows-Bundle.zip.
-2. Open the Portable folder and run Au2M8.exe.
-3. The Portable folder includes the offline CPU AI runtime and model. Windows OCR may be unavailable here because this build has no package identity.
+2. Run Au2M8.exe directly from the extracted folder.
+3. The Runtime and Models folders beside Au2M8.exe contain the offline CPU AI runtime and model. Windows OCR may be unavailable here because this build has no package identity.
 
 INSTALLER (recommended for Windows OCR):
-1. Extract the entire ZIP. Keep the Portable and Installer folders together.
+1. Extract the entire ZIP. Keep the Installer folder beside Au2M8.exe, Runtime, and Models.
 2. Run Installer\Install-Au2M8.ps1 from PowerShell.
 3. Review the certificate subject and thumbprint. Type TRUST only if this is the Au2M8 bundle you intended to install. Windows then asks for administrator approval to trust the package certificate.
 4. The script copies the bundled local AI runtime/model into your per-user LocalAppData folder and installs the MSIX for your Windows account.
 5. Launch Au2M8 from the Start menu.
 
 LOCAL AI:
-The bundle includes Qwen3-0.6B Q4_0 and the llama.cpp CPU runtime. Both run locally; the app does not download a model or start a local web server. This is a compact model for basic assistance and is less capable than larger models. See Portable\Licenses for license notices.
+The bundle includes Qwen3-0.6B Q4_0 and the llama.cpp CPU runtime. Both run locally; the app does not download a model or start a local web server. This is a compact model for basic assistance and is less capable than larger models. See Licenses for license notices.
 
 OCR:
 The MSIX build uses Windows' built-in offline OCR. An appropriate Windows OCR language pack must already be installed. Au2M8 does not download language packs or send screen contents anywhere.
@@ -204,7 +203,4 @@ UNINSTALL:
 Run Installer\Uninstall-Au2M8.ps1. It removes the app and local AI runtime/model, but preserves Documents\Au2M8 recordings and LocalAppData\Au2M8 chat memory. It offers to remove the development signing certificate separately.
 '@
 Set-Content -Path (Join-Path $bundleRoot 'README.txt') -Value $readme -Encoding UTF8
-$zip = Join-Path $OutputDirectory 'Au2M8-Windows-Bundle.zip'
-Remove-Item $zip -Force -ErrorAction SilentlyContinue
-Compress-Archive -Path (Join-Path $bundleRoot '*') -DestinationPath $zip -CompressionLevel Optimal
-Write-Host "Created $zip"
+Write-Host "Created release bundle folder: $bundleRoot"

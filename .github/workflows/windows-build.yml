@@ -132,5 +132,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Au2M8-Windows-Bundle
-          path: artifacts/Au2M8-Windows-Bundle.zip
+          path: artifacts/Au2M8-Windows-Bundle/
           if-no-files-found: error
