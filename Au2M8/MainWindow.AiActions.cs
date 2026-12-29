@@ -43,13 +43,14 @@ public partial class MainWindow
                     "file.read" => await ExecuteFileReadDirectiveAsync(root, cancellationToken),
                     "file.list" => await ExecuteFileListDirectiveAsync(root, cancellationToken),
                     "file.create" => await ExecuteFileCreateDirectiveAsync(root, cancellationToken),
+                    "file.edit" => await ExecuteFileEditDirectiveAsync(root, cancellationToken),
                     "file.copy" => await ExecuteFileCopyDirectiveAsync(root, cancellationToken),
                     "file.move" => await ExecuteFileMoveDirectiveAsync(root, cancellationToken),
                     "file.delete" => await ExecuteFileDeleteDirectiveAsync(root, cancellationToken),
                     "app.launch" => await ExecuteAppLaunchDirectiveAsync(root, cancellationToken),
                     "script.run" => await ExecuteScriptDirectiveAsync(root, cancellationToken),
                     "system.theme" => await ExecuteSystemThemeDirectiveAsync(root, cancellationToken),
-                    _ => throw new InvalidOperationException("Unsupported action type. Allowed: screen.read, mouse.move, mouse.click, mouse.scroll, mouse.drag, keyboard.type, keyboard.press, file.read, file.list, file.create, file.copy, file.move, file.delete, app.launch, script.run, system.theme.")
+                    _ => throw new InvalidOperationException("Unsupported action type. Allowed: screen.read, mouse.move, mouse.click, mouse.scroll, mouse.drag, keyboard.type, keyboard.press, file.read, file.list, file.create, file.edit, file.copy, file.move, file.delete, app.launch, script.run, system.theme.")
                 };
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -186,6 +187,14 @@ public partial class MainWindow
         var content = GetString(root, "content");
         await AiActionExecutor.CreateFileAsync(path, content, ApproveAiActionAsync, cancellationToken);
         return $"[Created new file '{path}'. Existing files are never overwritten.]";
+    }
+
+    private async Task<string> ExecuteFileEditDirectiveAsync(JsonElement root, CancellationToken cancellationToken)
+    {
+        var path = GetString(root, "path");
+        var content = GetString(root, "content");
+        await AiActionExecutor.EditFileAsync(path, content, ApproveAiActionAsync, cancellationToken);
+        return $"[Edited '{path}'. The previous contents were preserved in a .au2m8.bak backup file.]";
     }
 
     private async Task<string> ExecuteFileCopyDirectiveAsync(JsonElement root, CancellationToken cancellationToken)
