@@ -215,11 +215,23 @@ New-Item -ItemType Directory -Force -Path $updateInstaller | Out-Null
 Copy-Item $msix (Join-Path $updateInstaller 'Au2M8.msix') -Force
 Copy-Item (Join-Path $installer 'Au2M8.cer') (Join-Path $updateInstaller 'Au2M8.cer') -Force
 
+$trustContent = @'
+param([Parameter(Mandatory = $true)][string]$CertificatePath)
+$ErrorActionPreference = 'Stop'
+$principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw 'Administrator rights are required to trust the package certificate.'
+}
+Import-Certificate -FilePath $CertificatePath -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
+'@
+Set-Content -Path (Join-Path $updateInstaller 'Trust-Au2M8-Certificate.ps1') -Value $trustContent -Encoding UTF8
+
 $updateInstall = @'
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $certificatePath = Join-Path $here 'Au2M8.cer'
 $package = Join-Path $here 'Au2M8.msix'
+$trustScript = Join-Path $here 'Trust-Au2M8-Certificate.ps1'
 $certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new($certificatePath)
 $running = Get-Process -Name 'Au2M8' -ErrorAction SilentlyContinue
 if ($running) {
@@ -231,22 +243,9 @@ Write-Host "Thumbprint: $($certificate.Thumbprint)"
 Write-Host 'This update replaces the application package only. It does not remove or replace your local AI model, runtime, recordings, or settings.'
 $confirmation = Read-Host 'Type UPDATE to trust this build certificate and install the update'
 if ($confirmation -cne 'UPDATE') { throw 'Update cancelled; no changes were made.' }
-
-$trustScript = Join-Path $here 'Trust-Au2M8-Certificate.ps1'
-$trustContent = @'
-param([Parameter(Mandatory = $true)][string]$CertificatePath)
-$ErrorActionPreference = 'Stop'
-$principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
-if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    throw 'Administrator rights are required to trust the package certificate.'
-}
-Import-Certificate -FilePath $CertificatePath -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
-'@
-Set-Content -Path $trustScript -Value $trustContent -Encoding UTF8
 $trustArguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $trustScript + '" -CertificatePath "' + $certificatePath + '"'
 $trustProcess = Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $trustArguments -Wait -PassThru
 if ($trustProcess.ExitCode -ne 0) { throw 'Windows did not trust the Au2M8 update certificate; the app was not updated.' }
-
 Add-AppxPackage -Path $package -ForceUpdateFromAnyVersion
 $localRoot = Join-Path $env:LOCALAPPDATA 'Au2M8'
 $model = Join-Path $localRoot 'Models\Qwen3-0.6B-Q4_0.gguf'
