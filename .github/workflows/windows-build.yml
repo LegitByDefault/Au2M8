@@ -194,6 +194,8 @@ jobs:
           New-Item -ItemType Directory -Force -Path $resources | Out-Null
           Copy-Item 'artifacts/Au2M8-Update/Installer/Au2M8.msix' (Join-Path $resources 'Au2M8.msix') -Force
           Copy-Item 'artifacts/Au2M8-Update/Installer/Au2M8.cer' (Join-Path $resources 'Au2M8.cer') -Force
+          $manifest = [xml](Get-Content 'artifacts/msix-stage/AppxManifest.xml' -Raw)
+          $manifest.Package.Identity.Version | Set-Content (Join-Path $resources 'Au2M8.version.txt') -NoNewline -Encoding ascii
           dotnet publish .\Au2M8.Updater\Au2M8.Updater.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o .\artifacts\Au2M8-Updater
           $updater = 'artifacts/Au2M8-Updater/Au2M8-Updater.exe'
           if (-not (Test-Path $updater)) { throw 'One-click updater executable was not produced.' }
