@@ -165,3 +165,10 @@ jobs:
           name: Au2M8-Windows-Bundle
           path: artifacts/Au2M8-Windows-Bundle/
           if-no-files-found: error
+
+      - name: Upload lightweight app update
+        uses: actions/upload-artifact@v4
+        with:
+          name: Au2M8-Lightweight-Update
+          path: artifacts/Au2M8-Update/
+          if-no-files-found: error
