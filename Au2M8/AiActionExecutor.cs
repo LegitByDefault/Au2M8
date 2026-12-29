@@ -94,6 +94,56 @@ public static class AiActionExecutor
         Audit("ControlMouse", "Completed", $"Performed {button} click.");
     }
 
+    public static async Task ScrollMouseAsync(
+        int wheelSteps,
+        Func<AiPermissionDecision, Task<bool>>? approve = null,
+        CancellationToken cancellationToken = default)
+    {
+        await AuthorizeAsync(AiPermissionAction.ControlMouse, null, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
+        if (wheelSteps is < -10 or > 10 || wheelSteps == 0)
+            throw new ArgumentOutOfRangeException(nameof(wheelSteps), "Scroll steps must be between -10 and 10, excluding zero.");
+        SendMouse(Native.MouseEventFWheel, unchecked((uint)(wheelSteps * 120)));
+        Audit("ControlMouse", "Completed", $"Scrolled {wheelSteps} wheel step(s).");
+    }
+
+    public static async Task DragMouseAsync(
+        int startX, int startY, int endX, int endY, string button = "Left",
+        Func<AiPermissionDecision, Task<bool>>? approve = null,
+        CancellationToken cancellationToken = default)
+    {
+        await AuthorizeAsync(AiPermissionAction.ControlMouse, null, approve, cancellationToken);
+        EnsureGateOpen(cancellationToken);
+        var (down, up) = button.ToUpperInvariant() switch
+        {
+            "LEFT" => (Native.MouseEventFLeftDown, Native.MouseEventFLeftUp),
+            "RIGHT" => (Native.MouseEventFRightDown, Native.MouseEventFRightUp),
+            "MIDDLE" => (Native.MouseEventFMiddleDown, Native.MouseEventFMiddleUp),
+            _ => throw new ArgumentOutOfRangeException(nameof(button), "Use Left, Right, or Middle.")
+        };
+        if (!Native.SetCursorPos(startX, startY))
+            throw new InvalidOperationException("Windows rejected the drag start position.");
+        SendMouse(down);
+        try
+        {
+            const int steps = 20;
+            for (var i = 1; i <= steps; i++)
+            {
+                EnsureGateOpen(cancellationToken);
+                var x = startX + (int)Math.Round((endX - startX) * (i / (double)steps));
+                var y = startY + (int)Math.Round((endY - startY) * (i / (double)steps));
+                if (!Native.SetCursorPos(x, y))
+                    throw new InvalidOperationException("Windows rejected a drag movement.");
+                await Task.Delay(12, cancellationToken);
+            }
+        }
+        finally
+        {
+            SendMouse(up);
+        }
+        Audit("ControlMouse", "Completed", $"Dragged with {button} from ({startX},{startY}) to ({endX},{endY}).");
+    }
+
     public static async Task TypeTextAsync(
         string text,
         Func<AiPermissionDecision, Task<bool>>? approve = null,
@@ -436,12 +486,12 @@ public static class AiActionExecutor
         }
     };
 
-    private static void SendMouse(uint flags)
+    private static void SendMouse(uint flags, uint mouseData = 0)
     {
         var input = new Native.INPUT
         {
             type = Native.InputMouse,
-            U = new Native.InputUnion { mi = new Native.MOUSEINPUT { dwFlags = flags } }
+            U = new Native.InputUnion { mi = new Native.MOUSEINPUT { dwFlags = flags, mouseData = mouseData } }
         };
         if (Native.SendInput(1, new[] { input }, Marshal.SizeOf<Native.INPUT>()) != 1)
             throw new InvalidOperationException("Windows rejected the requested mouse input.");
