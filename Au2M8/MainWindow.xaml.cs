@@ -50,6 +50,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        VersionText.Text = $"Version: {typeof(MainWindow).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false).OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"}";
         Directory.CreateDirectory(SaveFolder);
         RecordingsList.ItemsSource = _recordings;
         QueueList.ItemsSource = _queue;
