@@ -28,7 +28,9 @@ public static class LocalAiChat
         string conversationPrompt,
         Action<string> onOutput,
         CancellationToken cancellationToken,
-        string? systemPrompt = null)
+        string? systemPrompt = null,
+        IReadOnlyList<LocalChatMessage>? history = null,
+        string? latestUserMessage = null)
     {
         await GenerationLock.WaitAsync(cancellationToken);
         try
@@ -38,15 +40,25 @@ public static class LocalAiChat
             var effectiveSystemPrompt = string.IsNullOrWhiteSpace(systemPrompt)
                 ? assistantRules
                 : assistantRules + "\n\nUSER CONFIGURED SYSTEM INSTRUCTIONS:\n" + systemPrompt;
+            var messages = new List<object>
+            {
+                new { role = "system", content = effectiveSystemPrompt + "\\n\\nCONTEXT AND ACTION RULES:\\n" + conversationPrompt }
+            };
+            if (history is not null)
+            {
+                foreach (var item in history.TakeLast(12))
+                {
+                    if ((item.Role == "user" || item.Role == "assistant") && !string.IsNullOrWhiteSpace(item.Content))
+                        messages.Add(new { role = item.Role, content = item.Content });
+                }
+            }
+            messages.Add(new { role = "user", content = latestUserMessage ?? conversationPrompt });
+
             using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(_endpoint!, "v1/chat/completions"))
             {
                 Content = new StringContent(JsonSerializer.Serialize(new
                 {
-                    messages = new[]
-                    {
-                        new { role = "system", content = effectiveSystemPrompt },
-                        new { role = "user", content = conversationPrompt }
-                    },
+                    messages,
                     n_predict = 192,
                     temperature = 0.65,
                     top_p = 0.9,
