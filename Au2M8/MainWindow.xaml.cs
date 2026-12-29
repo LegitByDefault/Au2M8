@@ -130,12 +130,38 @@ public partial class MainWindow : Window
 
     private void ApplyAiVisualEffects()
     {
-        // Keep the master switch calm and readable: no pulsing glow, particles, or animation.
-        AiStatusGlow.Effect = null;
+        // Retain a soft, static fog-like halo around the switch housing; no particles,
+        // bubbles, sparkles, pulsing, or other animation.
+        AiStatusGlow.Effect = new DropShadowEffect
+        {
+            Color = _aiEnabled ? Color.FromRgb(91, 218, 231) : Color.FromRgb(72, 111, 135),
+            BlurRadius = _aiEnabled ? 26 : 18,
+            ShadowDepth = 0,
+            Opacity = _aiEnabled ? 0.42 : 0.22
+        };
         AiStatusGlow.BorderBrush = new SolidColorBrush(
             _aiEnabled ? Color.FromRgb(84, 185, 196) : Color.FromRgb(65, 100, 123));
-        OfflineModeLabel.Foreground = new SolidColorBrush(Color.FromRgb(166, 220, 160));
-        OfflineModeLabel.Effect = null;
+
+        // OFFLINE is emphasized in green only while AI is off. When AI is on,
+        // the label deliberately becomes black and loses its glow.
+        var offlineGreen = Color.FromRgb(167, 255, 98);
+        OfflineModeLabel.Foreground = new SolidColorBrush(
+            _aiEnabled ? Colors.Black : offlineGreen);
+        OfflineModeLabel.Effect = _aiEnabled ? null : new DropShadowEffect
+        {
+            Color = offlineGreen,
+            BlurRadius = 13,
+            ShadowDepth = 0,
+            Opacity = 0.88
+        };
+        OfflineCheckmark.Foreground = new SolidColorBrush(offlineGreen);
+        OfflineCheckmark.Effect = _aiEnabled ? null : new DropShadowEffect
+        {
+            Color = offlineGreen,
+            BlurRadius = 13,
+            ShadowDepth = 0,
+            Opacity = 0.88
+        };
     }
 
     private void AiMasterSwitch_Changed(object sender, RoutedEventArgs e)
