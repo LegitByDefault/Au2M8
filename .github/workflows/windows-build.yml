@@ -186,6 +186,21 @@ jobs:
         shell: pwsh
         run: ./packaging/package-msix.ps1 -PublishDirectory artifacts/Au2M8-win-x64 -OutputDirectory artifacts -AiAssetsDirectory artifacts/ai-assets
 
+      - name: Build one-click Windows updater
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $resources = 'Au2M8.Updater/Resources'
+          New-Item -ItemType Directory -Force -Path $resources | Out-Null
+          Copy-Item 'artifacts/Au2M8-Update/Installer/Au2M8.msix' (Join-Path $resources 'Au2M8.msix') -Force
+          Copy-Item 'artifacts/Au2M8-Update/Installer/Au2M8.cer' (Join-Path $resources 'Au2M8.cer') -Force
+          dotnet publish .\Au2M8.Updater\Au2M8.Updater.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o .\artifacts\Au2M8-Updater
+          $updater = 'artifacts/Au2M8-Updater/Au2M8-Updater.exe'
+          if (-not (Test-Path $updater)) { throw 'One-click updater executable was not produced.' }
+          Copy-Item $updater 'artifacts/Au2M8-Update/Au2M8-Updater.exe' -Force
+          $size = (Get-Item 'artifacts/Au2M8-Update/Au2M8-Updater.exe').Length
+          Write-Host ("One-click updater verified: {0:N1} MiB." -f ($size / 1MB))
+
       - name: Verify lightweight update package
         shell: pwsh
         run: |
@@ -198,6 +213,7 @@ jobs:
             'Installer/Trust-Au2M8-Certificate.ps1',
             'Installer/Uninstall-Au2M8.ps1',
             'Installer/Remove-Au2M8-Certificate.ps1',
+            'Au2M8-Updater.exe',
             'README.txt'
           )
           foreach ($relative in $required) {
