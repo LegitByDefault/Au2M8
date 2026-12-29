@@ -393,7 +393,7 @@
           </StackPanel>
         </ScrollViewer>
       </Border>
-      <Border Grid.Column="2" Background="White" BorderBrush="#38546A" BorderThickness="1" CornerRadius="12" Padding="16">
+      <Border Grid.Column="2" Background="#16283A" BorderBrush="#38546A" BorderThickness="1" CornerRadius="12" Padding="16">
         <TabControl>
           <TabItem Header="Recordings">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">

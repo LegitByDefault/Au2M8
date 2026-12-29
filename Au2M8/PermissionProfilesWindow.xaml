@@ -55,7 +55,7 @@
           <ListBox x:Name="ProfilesList" DisplayMemberPath="Name" SelectionChanged="ProfilesList_SelectionChanged" BorderThickness="0"/>
         </DockPanel>
       </Border>
-      <Border Grid.Column="2" Background="White" BorderBrush="#38546A" BorderThickness="1" CornerRadius="10" Padding="16">
+      <Border Grid.Column="2" Background="#16283A" BorderBrush="#38546A" BorderThickness="1" CornerRadius="10" Padding="16">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel>
             <TextBlock x:Name="ProfileNameText" FontSize="20" FontWeight="Bold"/>
