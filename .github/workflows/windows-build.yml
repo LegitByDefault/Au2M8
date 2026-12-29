@@ -38,6 +38,12 @@ jobs:
           if ($xaml -notmatch 'PART_SelectedContentHost') { throw 'The tab content presenter is missing; themed content may fall back to a white system surface.' }
           if ($xaml -notmatch 'Background="\{TemplateBinding Background\}"') { throw 'The tab content background is not explicitly bound to the dark theme.' }
           $code = Get-Content 'Au2M8/MainWindow.xaml.cs' -Raw
+          $chat = Get-Content 'Au2M8/LocalAiChat.cs' -Raw
+          $diagnostics = Get-Content 'Au2M8/MainWindow.Diagnostics.cs' -Raw
+          if ($xaml -notmatch 'PreviewKeyDown="ChatInputBox_KeyDown"') { throw 'Chat Enter handling must use PreviewKeyDown so the multiline TextBox cannot consume Enter first.' }
+          if ($chat -notmatch 'messages.Add\(new \{ role = item.Role, content = item.Content \}\)') { throw 'Local chat history is not sent as structured user/assistant turns.' }
+          if ($code -notmatch '_savedChatMemory.TakeLast\(12\).SkipLast\(1\).ToList\(\)') { throw 'The current user message must be sent once, after prior structured history.' }
+          if ($diagnostics -notmatch 'DiagnosticsSelfTest') { throw 'The diagnostics self-test event is missing.' }
           $actions = Get-Content 'Au2M8/MainWindow.AiActions.cs' -Raw
           $executor = Get-Content 'Au2M8/AiActionExecutor.cs' -Raw
           if ($xaml -notmatch 'DockPanel LastChildFill="False"') { throw 'The header must reserve its far-right slot for the AI switch.' }
@@ -182,6 +188,29 @@ jobs:
               throw "The local model exposed internal reasoning in a greeting: $greeting"
             }
             Write-Host ('No-reasoning greeting smoke test passed. Response: ' + $greeting.Trim())
+
+            $historyPayload = @{
+              messages = @(
+                @{ role = 'system'; content = 'You are a concise assistant. Answer the latest user message only. Use previous turns only as context. Do not repeat the conversation.' },
+                @{ role = 'user'; content = 'The secret test word is cobalt.' },
+                @{ role = 'assistant'; content = 'Understood.' },
+                @{ role = 'user'; content = 'What is the secret test word? Reply with only the word.' }
+              )
+              n_predict = 24
+              temperature = 0.0
+              top_p = 0.9
+              stream = $false
+              chat_template_kwargs = @{ enable_thinking = $false }
+            } | ConvertTo-Json -Depth 8
+            $historyReply = Invoke-RestMethod -Method Post -Uri "$baseUrl/v1/chat/completions" -ContentType 'application/json' -Body $historyPayload -TimeoutSec 120
+            $historyAnswer = [string]$historyReply.choices[0].message.content
+            if ($historyAnswer -notmatch '(?i)\\bcobalt\\b') {
+              throw "Structured multi-turn chat history test failed. Response: $historyAnswer"
+            }
+            if ($historyAnswer -match '(?i)the secret test word is cobalt') {
+              throw "Structured multi-turn chat repeated the earlier user message instead of answering the latest turn. Response: $historyAnswer"
+            }
+            Write-Host ('Structured multi-turn chat history smoke test passed. Response: ' + $historyAnswer.Trim())
           } catch {
             if (Test-Path $stderr) { Get-Content $stderr | Write-Host }
             if (Test-Path $stdout) { Get-Content $stdout | Write-Host }
