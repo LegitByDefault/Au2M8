@@ -130,40 +130,12 @@ public partial class MainWindow : Window
 
     private void ApplyAiVisualEffects()
     {
-        // The surrounding halo deliberately extends beyond the switch cluster so nearby
-        // header controls pick up the changing neon light without changing their layout.
-        var glow = new DropShadowEffect
-        {
-            Color = _aiEnabled ? Color.FromRgb(54, 226, 255) : Color.FromRgb(246, 76, 255),
-            BlurRadius = 42,
-            ShadowDepth = 0,
-            Opacity = 0.96
-        };
-        AiStatusGlow.Effect = glow;
-        var colorA = _aiEnabled ? Color.FromRgb(38, 198, 255) : Color.FromRgb(255, 54, 210);
-        var colorB = _aiEnabled ? Color.FromRgb(184, 255, 255) : Color.FromRgb(165, 104, 255);
-        glow.BeginAnimation(DropShadowEffect.ColorProperty, new ColorAnimation(colorA, colorB,
-            TimeSpan.FromSeconds(0.62)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
-        glow.BeginAnimation(DropShadowEffect.BlurRadiusProperty, new DoubleAnimation(25, 58,
-            TimeSpan.FromSeconds(0.58)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
-        glow.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(0.48, 1,
-            TimeSpan.FromSeconds(0.44)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
-
-        // Green is reserved for the verified offline state; brightness and a checkmark
-        // provide non-red/green cues for users with color-vision deficiencies.
-        OfflineModeLabel.Foreground = new SolidColorBrush(Color.FromRgb(166, 255, 91));
-        var offlineGlow = new DropShadowEffect
-        {
-            Color = Color.FromRgb(104, 255, 73),
-            BlurRadius = 24,
-            ShadowDepth = 0,
-            Opacity = 0.95
-        };
-        OfflineModeLabel.Effect = offlineGlow;
-        offlineGlow.BeginAnimation(DropShadowEffect.BlurRadiusProperty, new DoubleAnimation(13, 34,
-            TimeSpan.FromSeconds(0.72)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
-        offlineGlow.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(0.55, 1,
-            TimeSpan.FromSeconds(0.56)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
+        // Keep the master switch calm and readable: no pulsing glow, particles, or animation.
+        AiStatusGlow.Effect = null;
+        AiStatusGlow.BorderBrush = new SolidColorBrush(
+            _aiEnabled ? Color.FromRgb(84, 185, 196) : Color.FromRgb(65, 100, 123));
+        OfflineModeLabel.Foreground = new SolidColorBrush(Color.FromRgb(166, 220, 160));
+        OfflineModeLabel.Effect = null;
     }
 
     private void AiMasterSwitch_Changed(object sender, RoutedEventArgs e)
