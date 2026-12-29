@@ -171,6 +171,10 @@
         </Trigger>
       </Style.Triggers>
     </Style>
+    <Style TargetType="{x:Type ScrollViewer}">
+      <Setter Property="Background" Value="#16283A"/>
+      <Setter Property="BorderThickness" Value="0"/>
+    </Style>
     <Style TargetType="{x:Type TabControl}">
       <Setter Property="Background" Value="#16283A"/>
       <Setter Property="Foreground" Value="#E1EDF5"/>
