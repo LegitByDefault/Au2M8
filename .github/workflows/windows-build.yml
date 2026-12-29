@@ -228,6 +228,27 @@ jobs:
               throw "Structured multi-turn chat repeated the earlier user message instead of answering the latest turn. Response: $historyAnswer"
             }
             Write-Host ('Structured multi-turn chat history smoke test passed with the same Jinja template mode as the app. Response: ' + $historyAnswer.Trim())
+
+            $runningVersion = "1.0.$env:GITHUB_RUN_NUMBER.0"
+            $awarenessPayload = @{
+              messages = @(
+                @{ role = 'system'; content = "You are Au2M8, the local AI assistant integrated into the Au2M8 Windows desktop application. Answer only the latest message, naturally and briefly. Do not repeat prior turns. LIVE APPLICATION ENVIRONMENT: application=Au2M8; version=$runningVersion; active permission profile=Restricted; global desktop action gate=LOCKED; screen reading=not granted; mouse control=not granted; keyboard control=not granted. These are authoritative current runtime facts. A capability is not permission. Never claim an action is allowed when the profile denies it. Never invent another application identity or version. /no_think" },
+                @{ role = 'user'; content = 'Hey.' },
+                @{ role = 'assistant'; content = 'Hello! How can I help?' },
+                @{ role = 'user'; content = 'What application are you integrated into, and what version is running? Answer briefly.' }
+              )
+              n_predict = 64
+              temperature = 0.0
+              top_p = 0.9
+              stream = $false
+              chat_template_kwargs = @{ enable_thinking = $false }
+            } | ConvertTo-Json -Depth 8
+            $awarenessReply = Invoke-RestMethod -Method Post -Uri "$baseUrl/v1/chat/completions" -ContentType 'application/json' -Body $awarenessPayload -TimeoutSec 120
+            $awarenessAnswer = [string]$awarenessReply.choices[0].message.content
+            if ($awarenessAnswer -notmatch '(?i)Au2M8') { throw "Application-awareness chat test failed to identify Au2M8. Response: $awarenessAnswer" }
+            if ($awarenessAnswer -notmatch [regex]::Escape($runningVersion)) { throw "Application-awareness chat test failed to report the exact running version $runningVersion. Response: $awarenessAnswer" }
+            if ($awarenessAnswer -match '(?i)(okay,\s*so\s*the\s*user|the user just said|let me think|analysis:|<think>)') { throw "Application-awareness test exposed internal reasoning. Response: $awarenessAnswer" }
+            Write-Host ('Live application identity/version multi-turn test passed. Response: ' + $awarenessAnswer.Trim())
           } catch {
             if (Test-Path $stderr) { Get-Content $stderr | Write-Host }
             if (Test-Path $stdout) { Get-Content $stdout | Write-Host }
