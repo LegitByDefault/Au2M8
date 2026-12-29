@@ -69,8 +69,8 @@ public partial class MainWindow
     {
         var x = GetInt(root, "x", 0);
         var y = GetInt(root, "y", 0);
-        var width = GetInt(root, "width", (int)Math.Max(8, SystemParameters.PrimaryScreenWidth));
-        var height = GetInt(root, "height", (int)Math.Max(8, SystemParameters.PrimaryScreenHeight));
+        var width = GetInt(root, "width", Math.Max(8, Native.GetSystemMetrics(0)));
+        var height = GetInt(root, "height", Math.Max(8, Native.GetSystemMetrics(1)));
         var result = await AiActionExecutor.ReadScreenRegionAsync(x, y, width, height,
             ApproveAiActionAsync, cancellationToken);
         return string.IsNullOrWhiteSpace(result.Text)
@@ -82,7 +82,7 @@ public partial class MainWindow
     {
         var x = GetInt(root, "x", -1);
         var y = GetInt(root, "y", -1);
-        if (x < 0 || y < 0 || x >= SystemParameters.VirtualScreenWidth || y >= SystemParameters.VirtualScreenHeight) throw new InvalidOperationException("mouse.move coordinates must be inside the visible virtual desktop.");
+        ValidateDesktopPoint(x, y);
         await AiActionExecutor.MoveMouseAsync(x, y, ApproveAiActionAsync, cancellationToken);
         return $"[Mouse moved to ({x}, {y}).]";
     }
@@ -91,7 +91,7 @@ public partial class MainWindow
     {
         var x = GetInt(root, "x", -1);
         var y = GetInt(root, "y", -1);
-        if (x < 0 || y < 0 || x >= SystemParameters.VirtualScreenWidth || y >= SystemParameters.VirtualScreenHeight) throw new InvalidOperationException("mouse.click requires coordinates inside the visible virtual desktop.");
+        ValidateDesktopPoint(x, y);
         var button = root.TryGetProperty("button", out var buttonElement) ? buttonElement.GetString() ?? "Left" : "Left";
         if (button is not ("Left" or "Right" or "Middle"))
             throw new InvalidOperationException("Mouse button must be Left, Right, or Middle.");
@@ -122,8 +122,13 @@ public partial class MainWindow
 
     private static void ValidateDesktopPoint(int x, int y)
     {
-        if (x < 0 || y < 0 || x >= SystemParameters.VirtualScreenWidth || y >= SystemParameters.VirtualScreenHeight)
-            throw new InvalidOperationException("Mouse coordinates must be inside the visible virtual desktop.");
+        var left = Native.GetSystemMetrics(76);
+        var top = Native.GetSystemMetrics(77);
+        var width = Native.GetSystemMetrics(78);
+        var height = Native.GetSystemMetrics(79);
+        if (width <= 0 || height <= 0 || x < left || y < top ||
+            (long)x >= (long)left + width || (long)y >= (long)top + height)
+            throw new InvalidOperationException("Mouse coordinates must be inside the physical virtual desktop.");
     }
 
     private async Task<string> ExecuteKeyboardTypeDirectiveAsync(JsonElement root, CancellationToken cancellationToken)
