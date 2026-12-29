@@ -164,6 +164,24 @@ jobs:
             if ([string]::IsNullOrWhiteSpace($answer)) { throw 'llama-server /v1/chat/completions returned an empty assistant message.' }
             if ($answer -notmatch 'Au2M8-CHAT-OK') { throw "Chat API smoke test did not return the expected marker. Response: $answer" }
             Write-Host ('Persistent llama-server OpenAI-compatible chat generation smoke test passed. Response: ' + $answer.Trim())
+            $greetingPayload = @{
+              messages = @(
+                @{ role = 'system'; content = 'You are Au2M8, a helpful local desktop assistant. Reply naturally and briefly to greetings. Never output internal monologue, analysis, planning, or third-person narration about the user or assistant. Do not begin with phrases like "Okay, so the user" or "Let me think".' },
+                @{ role = 'user'; content = 'Hello. /no_think' }
+              )
+              n_predict = 48
+              temperature = 0.0
+              top_p = 0.9
+              stream = $false
+              chat_template_kwargs = @{ enable_thinking = $false }
+            } | ConvertTo-Json -Depth 8
+            $greetingReply = Invoke-RestMethod -Method Post -Uri "$baseUrl/v1/chat/completions" -ContentType 'application/json' -Body $greetingPayload -TimeoutSec 120
+            $greeting = [string]$greetingReply.choices[0].message.content
+            if ([string]::IsNullOrWhiteSpace($greeting)) { throw 'The local model returned an empty greeting.' }
+            if ($greeting -match '(?i)(okay,\s*so\s*the\s*user|the user just said|let me think|analysis:|chain[- ]of[- ]thought|<think>)') {
+              throw "The local model exposed internal reasoning in a greeting: $greeting"
+            }
+            Write-Host ('No-reasoning greeting smoke test passed. Response: ' + $greeting.Trim())
           } catch {
             if (Test-Path $stderr) { Get-Content $stderr | Write-Host }
             if (Test-Path $stdout) { Get-Content $stdout | Write-Host }
