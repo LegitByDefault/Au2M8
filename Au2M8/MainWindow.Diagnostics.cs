@@ -10,10 +10,12 @@ public partial class MainWindow
     {
         if (DeveloperDiagnosticsCheck.IsChecked is bool enabled)
         {
-            DeveloperDiagnostics.SetEnabled(enabled);
-            StatusText.Text = enabled
-                ? "Local developer diagnostics enabled. No user content is recorded or uploaded."
-                : "Local developer diagnostics disabled. Existing logs remain until you delete them.";
+            var saved = DeveloperDiagnostics.SetEnabled(enabled);
+            StatusText.Text = !saved
+                ? "Could not save the diagnostics setting. Check local folder permissions."
+                : enabled
+                    ? "Local developer diagnostics enabled. No user content is recorded or uploaded."
+                    : "Local developer diagnostics disabled. Existing logs remain until you delete them.";
         }
     }
 
