@@ -215,6 +215,7 @@ public static class AiActionExecutor
         await AuthorizeAsync(AiPermissionAction.ControlKeyboard, null, approve, cancellationToken);
         EnsureGateOpen(cancellationToken);
         var pressed = new List<ushort>();
+        var keyDown = false;
         try
         {
             foreach (var modifier in modifiers)
@@ -227,11 +228,18 @@ public static class AiActionExecutor
             EnsureGateOpen(cancellationToken);
             if (Native.SendInput(1, new[] { VirtualKeyInput(key, false) }, Marshal.SizeOf<Native.INPUT>()) != 1)
                 throw new InvalidOperationException("Windows rejected the keyboard shortcut key.");
+            keyDown = true;
             if (Native.SendInput(1, new[] { VirtualKeyInput(key, true) }, Marshal.SizeOf<Native.INPUT>()) != 1)
                 throw new InvalidOperationException("Windows rejected the keyboard shortcut key-release event.");
+            keyDown = false;
         }
         finally
         {
+            if (keyDown)
+            {
+                try { Native.SendInput(1, new[] { VirtualKeyInput(key, true) }, Marshal.SizeOf<Native.INPUT>()); }
+                catch { /* Best-effort key release during cancellation or failure. */ }
+            }
             foreach (var modifier in pressed.AsEnumerable().Reverse())
             {
                 try { Native.SendInput(1, new[] { VirtualKeyInput(modifier, true) }, Marshal.SizeOf<Native.INPUT>()); }
