@@ -40,6 +40,7 @@ public partial class MainWindow
                     "mouse.drag" => await ExecuteMouseDragDirectiveAsync(root, cancellationToken),
                     "keyboard.type" => await ExecuteKeyboardTypeDirectiveAsync(root, cancellationToken),
                     "keyboard.press" => await ExecuteKeyboardPressDirectiveAsync(root, cancellationToken),
+                    "keyboard.shortcut" => await ExecuteKeyboardShortcutDirectiveAsync(root, cancellationToken),
                     "file.read" => await ExecuteFileReadDirectiveAsync(root, cancellationToken),
                     "file.list" => await ExecuteFileListDirectiveAsync(root, cancellationToken),
                     "file.create" => await ExecuteFileCreateDirectiveAsync(root, cancellationToken),
@@ -50,7 +51,7 @@ public partial class MainWindow
                     "app.launch" => await ExecuteAppLaunchDirectiveAsync(root, cancellationToken),
                     "script.run" => await ExecuteScriptDirectiveAsync(root, cancellationToken),
                     "system.theme" => await ExecuteSystemThemeDirectiveAsync(root, cancellationToken),
-                    _ => throw new InvalidOperationException("Unsupported action type. Allowed: screen.read, mouse.move, mouse.click, mouse.scroll, mouse.drag, keyboard.type, keyboard.press, file.read, file.list, file.create, file.edit, file.copy, file.move, file.delete, app.launch, script.run, system.theme.")
+                    _ => throw new InvalidOperationException("Unsupported action type. Allowed: screen.read, mouse.move, mouse.click, mouse.scroll, mouse.drag, keyboard.type, keyboard.press, keyboard.shortcut, file.read, file.list, file.create, file.edit, file.copy, file.move, file.delete, app.launch, script.run, system.theme.")
                 };
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -164,6 +165,13 @@ public partial class MainWindow
         };
         await AiActionExecutor.PressKeyAsync(virtualKey, ApproveAiActionAsync, cancellationToken);
         return $"[Pressed {key} through the permission-gated keyboard.]";
+    }
+
+    private async Task<string> ExecuteKeyboardShortcutDirectiveAsync(JsonElement root, CancellationToken cancellationToken)
+    {
+        var shortcut = GetString(root, "shortcut");
+        await AiActionExecutor.PressShortcutAsync(shortcut, ApproveAiActionAsync, cancellationToken);
+        return $"[Pressed the allowlisted keyboard shortcut {shortcut}.]";
     }
 
     private async Task<string> ExecuteFileReadDirectiveAsync(JsonElement root, CancellationToken cancellationToken)
