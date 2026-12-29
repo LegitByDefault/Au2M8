@@ -56,6 +56,11 @@ jobs:
           if ($chat -notmatch 'messages.Add\(new \{ role = item.Role, content = item.Content \}\)') { throw 'Local chat history is not sent as structured user/assistant turns.' }
           if ($code -notmatch '_savedChatMemory.TakeLast\(12\).SkipLast\(1\).ToList\(\)') { throw 'The current user message must be sent once, after prior structured history.' }
           if ($diagnostics -notmatch 'DiagnosticsSelfTest') { throw 'The diagnostics self-test event is missing.' }
+          if ($diagnostics -notmatch 'WriteEvent\("DiagnosticsSelfTest"') { throw 'The diagnostics test must write a dedicated local self-test event.' }
+          if ($diagnostics -notmatch 'if \(!written\)') { throw 'The diagnostics test must report write failures instead of claiming success.' }
+          $diagnosticCore = Get-Content 'Au2M8/DeveloperDiagnostics.cs' -Raw
+          if ($diagnosticCore -notmatch 'public static bool WriteEvent') { throw 'Diagnostics event writes must return verifiable success or failure.' }
+          if ($diagnosticCore -notmatch 'public static bool SetEnabled') { throw 'Diagnostics setting persistence must report success or failure.' }
           $actions = Get-Content 'Au2M8/MainWindow.AiActions.cs' -Raw
           $executor = Get-Content 'Au2M8/AiActionExecutor.cs' -Raw
           if ($xaml -notmatch 'DockPanel LastChildFill="False"') { throw 'The header must reserve its far-right slot for the AI switch.' }
