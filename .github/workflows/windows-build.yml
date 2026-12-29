@@ -100,10 +100,22 @@ jobs:
               } catch { Start-Sleep -Milliseconds 500 }
             }
             if (-not $ready) { throw 'llama-server did not become healthy within three minutes.' }
-            $payload = @{ prompt = 'Reply with exactly this short token: Au2M8-SERVER-OK'; n_predict = 32; temperature = 0.0; stream = $false } | ConvertTo-Json -Depth 5
-            $reply = Invoke-RestMethod -Method Post -Uri "$baseUrl/completion" -ContentType 'application/json' -Body $payload -TimeoutSec 120
-            if ([string]::IsNullOrWhiteSpace([string]$reply.content)) { throw 'llama-server /completion returned an empty content field.' }
-            Write-Host ('Persistent llama-server HTTP generation smoke test passed. Response: ' + ([string]$reply.content).Trim())
+            $payload = @{
+              messages = @(
+                @{ role = 'system'; content = 'You are Au2M8, a helpful local desktop assistant. Answer the user directly. Do not reveal hidden reasoning. Be concise.' },
+                @{ role = 'user'; content = 'Say exactly: Au2M8-CHAT-OK. /no_think' }
+              )
+              n_predict = 48
+              temperature = 0.0
+              top_p = 0.9
+              stream = $false
+              chat_template_kwargs = @{ enable_thinking = $false }
+            } | ConvertTo-Json -Depth 8
+            $reply = Invoke-RestMethod -Method Post -Uri "$baseUrl/v1/chat/completions" -ContentType 'application/json' -Body $payload -TimeoutSec 120
+            $answer = [string]$reply.choices[0].message.content
+            if ([string]::IsNullOrWhiteSpace($answer)) { throw 'llama-server /v1/chat/completions returned an empty assistant message.' }
+            if ($answer -notmatch 'Au2M8-CHAT-OK') { throw "Chat API smoke test did not return the expected marker. Response: $answer" }
+            Write-Host ('Persistent llama-server OpenAI-compatible chat generation smoke test passed. Response: ' + $answer.Trim())
           } catch {
             if (Test-Path $stderr) { Get-Content $stderr | Write-Host }
             if (Test-Path $stdout) { Get-Content $stdout | Write-Host }
