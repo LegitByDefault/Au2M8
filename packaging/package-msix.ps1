@@ -261,11 +261,15 @@ Set-Content -Path (Join-Path $updateInstaller 'Install-Au2M8-Update.ps1') -Value
 $updateReadme = @'
 Au2M8 lightweight update
 
+RECOMMENDED — ONE-CLICK UPDATER:
 1. Close Au2M8 completely.
-2. Extract this update ZIP.
-3. Run Installer\Install-Au2M8-Update.ps1 in PowerShell.
-4. Review the displayed certificate and type UPDATE when prompted.
-5. Approve the Windows administrator prompt to trust the build certificate.
+2. Double-click Au2M8-Updater.exe.
+3. Review the included development signing certificate and choose Yes only if you trust the source of this updater.
+4. Approve the Windows administrator prompt. The updater installs the package and verifies the installed version before reporting success.
+5. Launch Au2M8 from the Start menu.
+
+ALTERNATIVE:
+The Installer folder retains the PowerShell installation helpers for users who prefer to inspect and run the scripts manually.
 
 This package updates the installed app only. It does not include or replace the Qwen3 model or llama.cpp runtime, and it does not delete recordings, chat memory, settings, or permission profiles. Use the full Windows bundle for a first install or if the local AI assets are missing.
 '@
