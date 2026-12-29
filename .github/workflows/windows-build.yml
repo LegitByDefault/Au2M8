@@ -30,6 +30,26 @@ jobs:
           $appVersion = "1.0.$env:GITHUB_RUN_NUMBER"
           dotnet build .\Au2M8\Au2M8.csproj -c Release -p:Version=$appVersion
 
+      - name: Verify AI switch placement and supported action wiring
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $xaml = Get-Content 'Au2M8/MainWindow.xaml' -Raw
+          $code = Get-Content 'Au2M8/MainWindow.xaml.cs' -Raw
+          $actions = Get-Content 'Au2M8/MainWindow.AiActions.cs' -Raw
+          $executor = Get-Content 'Au2M8/AiActionExecutor.cs' -Raw
+          if ($xaml -notmatch 'DockPanel LastChildFill="False"') { throw 'The header must reserve its far-right slot for the AI switch.' }
+          if ($xaml -notmatch 'x:Name="AiStatusGlow" DockPanel.Dock="Right"') { throw 'The AI switch/status group is not docked at the upper right.' }
+          if ($xaml -match 'ParticleA|ParticleB|ParticleC|AiGlowOnStoryboard|AiGlowOffStoryboard|DropShadowEffect') { throw 'Decorative AI switch particles or glow animations were reintroduced.' }
+          if ($code -notmatch 'AiStatusGlow\.Effect = null') { throw 'AI switch animated glow cleanup is missing.' }
+          foreach ($action in @('mouse.scroll', 'mouse.drag', 'file.read', 'file.list', 'file.create', 'file.copy', 'file.move', 'file.delete', 'app.launch', 'script.run', 'system.theme')) {
+            if ($actions -notmatch [regex]::Escape('"' + $action + '"')) { throw "AI action directive is missing: $action" }
+          }
+          foreach ($method in @('ScrollMouseAsync', 'DragMouseAsync', 'ListDirectoryAsync', 'CopyFileAsync', 'MoveFileAsync', 'DeleteFileAsync', 'LaunchApplicationAsync', 'RunPowerShellScriptAsync', 'SetWindowsThemeAsync')) {
+            if ($executor -notmatch [regex]::Escape($method)) { throw "AI action executor is missing: $method" }
+          }
+          Write-Host 'AI switch placement/style and expanded permission-gated action wiring verified.'
+
       - name: Publish self-contained Windows x64 app
         shell: pwsh
         run: |
