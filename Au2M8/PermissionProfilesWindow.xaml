@@ -81,7 +81,7 @@
             <Separator Margin="0,10"/>
             <TextBlock Text="SAFETY" FontWeight="Bold" Margin="0,4,0,5"/>
             <CheckBox x:Name="RequireApprovalCheck" Content="Require confirmation for destructive or high-impact actions" IsChecked="True" Margin="0,4"/>
-            <TextBlock Text="Supported AI actions (screen reading, mouse movement/clicks, keyboard input, file reading, and create-new-file) are checked against the active profile and global action gate. Other listed permissions (move/copy, delete, whole-drive access, application management, scripts, and Windows settings) are profile definitions only; those AI actions are not currently exposed." Foreground="#FFC17A" TextWrapping="Wrap" FontSize="11" Margin="0,12,0,0"/>
+            <TextBlock Text="Currently exposed to local chat: screen reading, mouse movement/clicks, and keyboard input. These are checked against the active profile and global action gate. File read/create have permission-gated executor methods but are not exposed to chat yet. Other listed permissions (move/copy, delete, whole-drive access, application management, scripts, and Windows settings) are profile definitions only; those AI actions are not currently exposed." Foreground="#FFC17A" TextWrapping="Wrap" FontSize="11" Margin="0,12,0,0"/>
           </StackPanel>
         </ScrollViewer>
       </Border>
