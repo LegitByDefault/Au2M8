@@ -20,6 +20,14 @@ public partial class MainWindow
             "Au2M8 emergency revoke", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
+    internal void RevokeAiActionsForProfileChange()
+    {
+        AiActionExecutor.RevokeAll();
+        _chatCts?.Cancel();
+        StatusText.Text = "Permission profile changed. Active AI work was cancelled and the global action gate is locked; re-enable it deliberately if needed.";
+        ChatMemoryStatusText.Text = "Permission profile changed. AI action access is locked; ordinary local chat can continue after the current response stops.";
+    }
+
     private void EnableAiActions_Click(object sender, RoutedEventArgs e)
     {
         if (MessageBox.Show(this,
