@@ -204,7 +204,7 @@ jobs:
             } | ConvertTo-Json -Depth 8
             $historyReply = Invoke-RestMethod -Method Post -Uri "$baseUrl/v1/chat/completions" -ContentType 'application/json' -Body $historyPayload -TimeoutSec 120
             $historyAnswer = [string]$historyReply.choices[0].message.content
-            if ($historyAnswer -notmatch '(?i)\\bcobalt\\b') {
+            if ($historyAnswer -notmatch '(?i)\bcobalt\b') {
               throw "Structured multi-turn chat history test failed. Response: $historyAnswer"
             }
             if ($historyAnswer -match '(?i)the secret test word is cobalt') {
