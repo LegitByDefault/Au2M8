@@ -10,6 +10,7 @@ public enum AiPermissionAction
     ControlKeyboard,
     ReadFile,
     CreateOrEditFile,
+    EditFile,
     MoveOrCopyFile,
     DeleteFile,
     AccessDrive,
@@ -90,6 +91,10 @@ public static class AiPermissionBroker
             case AiPermissionAction.CreateOrEditFile:
                 granted = profile.CreateEditFiles;
                 break;
+            case AiPermissionAction.EditFile:
+                granted = profile.CreateEditFiles;
+                highImpact = true;
+                break;
             case AiPermissionAction.MoveOrCopyFile:
                 granted = profile.MoveCopyFiles;
                 highImpact = true;
@@ -146,6 +151,7 @@ public static class AiPermissionBroker
     private static bool RequiresFolderScope(AiPermissionAction action) =>
         action is AiPermissionAction.ReadFile
             or AiPermissionAction.CreateOrEditFile
+            or AiPermissionAction.EditFile
             or AiPermissionAction.MoveOrCopyFile
             or AiPermissionAction.DeleteFile
             or AiPermissionAction.RunScript;
