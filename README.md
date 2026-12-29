@@ -42,7 +42,7 @@ The main window uses a two-column work area. **LOCAL AI CHAT** is in the left-ha
 
 1. Turn **AI MASTER SWITCH** ON in the top-right of the blue application header. It starts OFF each time Au2M8 launches. When it is OFF, the Send button is disabled and chat messages cannot be submitted.
 2. Type your message in the box below the conversation.
-3. Press **Enter** or click **Send** to submit. Press **Shift+Enter** to insert a line break without sending.
+3. Press **Enter** or click **Send** to submit. Press **Shift+Enter** to insert a line break without sending. Spellcheck is enabled in the chat input. The top-right AI switch has a soft static fog-like halo (no particles, bubbles, sparkles, or pulsing); OFFLINE MODE is glowing green while AI is OFF and black while AI is ON.
 4. Click **Stop** to cancel an in-progress response. **Clear chat** clears the visible conversation but keeps saved local memory. **Delete memory** permanently deletes the saved chat-memory file after confirmation.
 5. The separate **Enable AI action gate** control is not needed for ordinary chat. It is only needed, together with an appropriate Permission Profile, when you explicitly want the AI to perform supported desktop actions.
 
