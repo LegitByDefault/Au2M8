@@ -1013,12 +1013,7 @@ public partial class MainWindow : Window
         builder.AppendLine("Use the numbered chat context panels and conversation history as context. Answer the latest user message.");
         builder.AppendLine("If you add a durable fact or preference to your own AI NOTES panel, append one exact marker [[AU2M8_AI_NOTE: concise note]] at the end. Do not use it for temporary details or routine replies.");
         builder.AppendLine(BuildChatContextPrompt());
-        foreach (var message in _savedChatMemory.TakeLast(6))
-        {
-            var content = message.Content.Length > 700 ? message.Content[^700..] : message.Content;
-            builder.Append(message.Role == "user" ? "User: " : "Assistant: ");
-            builder.AppendLine(content);
-        }
+        builder.AppendLine("Conversation history is supplied separately as structured user and assistant turns. Answer only the newest user turn.");
         builder.AppendLine("Desktop action gate: " + (AiActionExecutor.IsLocked ? "LOCKED" : "enabled") + "; active permission profile: " + AiPermissionBroker.GetActiveProfile().Name + ".");
         builder.AppendLine("When the user explicitly requests an action, you may request only these exact JSON directives: [[AU2M8_ACTION:{\"type\":\"screen.read\"}]], [[AU2M8_ACTION:{\"type\":\"mouse.move\",\"x\":100,\"y\":100}]], [[AU2M8_ACTION:{\"type\":\"mouse.click\",\"x\":100,\"y\":100,\"button\":\"Left\"}]], [[AU2M8_ACTION:{\"type\":\"mouse.scroll\",\"steps\":3}]], [[AU2M8_ACTION:{\"type\":\"mouse.drag\",\"startX\":100,\"startY\":100,\"endX\":300,\"endY\":300,\"button\":\"Left\"}]], [[AU2M8_ACTION:{\"type\":\"keyboard.type\",\"text\":\"example\"}]], [[AU2M8_ACTION:{\"type\":\"keyboard.press\",\"key\":\"Enter\"}]], [[AU2M8_ACTION:{\"type\":\"keyboard.shortcut\",\"shortcut\":\"Ctrl+S\"}]], [[AU2M8_ACTION:{\"type\":\"file.read\",\"path\":\"C:\\path\\file.txt\"}]], [[AU2M8_ACTION:{\"type\":\"file.list\",\"path\":\"C:\\path\\folder\"}]], [[AU2M8_ACTION:{\"type\":\"file.create\",\"path\":\"C:\\path\\new.txt\",\"content\":\"text\"}]], [[AU2M8_ACTION:{\"type\":\"file.edit\",\"path\":\"C:\\path\\existing.txt\",\"content\":\"replacement text\"}]], [[AU2M8_ACTION:{\"type\":\"file.copy\",\"source\":\"C:\\path\\source.txt\",\"destination\":\"C:\\path\\copy.txt\"}]], [[AU2M8_ACTION:{\"type\":\"file.move\",\"source\":\"C:\\path\\source.txt\",\"destination\":\"C:\\path\\moved.txt\"}]], [[AU2M8_ACTION:{\"type\":\"file.delete\",\"path\":\"C:\\path\\file.txt\"}]], [[AU2M8_ACTION:{\"type\":\"app.launch\",\"path\":\"C:\\Program Files\\App\\app.exe\"}]], [[AU2M8_ACTION:{\"type\":\"script.run\",\"path\":\"C:\\allowed\\task.ps1\"}]], or [[AU2M8_ACTION:{\"type\":\"system.theme\",\"mode\":\"dark\"}]].");
         builder.AppendLine("Screen/mouse/keyboard actions (including scroll and drag) require their matching active profile permissions and the unlocked global gate. File paths must be fully qualified local paths inside allowed folders unless whole-drive access is granted. file.create never overwrites; file.edit requires approval when configured and preserves the original in a .au2m8.bak file; file.copy never overwrites; file.move never overwrites; file.delete only deletes files, not folders. File copy, move, delete, app launch, script execution, and Windows theme changes are high-impact and may require user approval. app.launch accepts only an absolute local .exe path and no arguments. script.run accepts only a .ps1 file inside the allowed folder scope; scripts can run arbitrary code as the user and may access the network, so never run one unless the user explicitly requested that exact script. system.theme changes the current user's Windows light/dark theme only. Never request arbitrary shell commands or invent paths. Never claim success unless the app returns a completion result. If the gate is locked or the profile denies access, explain the control the user must change; never retry or work around restrictions.");
@@ -1075,7 +1070,9 @@ public partial class MainWindow : Window
                 BuildLocalChatPrompt(),
                 chunk => response.Append(chunk),
                 _chatCts.Token,
-                _chatContext.SystemPrompt);
+                _chatContext.SystemPrompt,
+                _savedChatMemory.TakeLast(12).SkipLast(1).ToList(),
+                message);
             if (generatedAnswer.Contains("[[AU2M8_ACTION:", StringComparison.Ordinal))
             {
                 var actionResult = await ProcessAiActionDirectivesAsync(generatedAnswer, _chatCts.Token);
@@ -1089,7 +1086,9 @@ public partial class MainWindow : Window
                     followUpPrompt,
                     chunk => response.Append(chunk),
                     _chatCts.Token,
-                    _chatContext.SystemPrompt);
+                    _chatContext.SystemPrompt,
+                    _savedChatMemory.TakeLast(12).ToList(),
+                    "Interpret the action result and answer my original request directly. Do not repeat the conversation or the action result.");
             }
             var actionProcessedAnswer = await ProcessAiActionDirectivesAsync(generatedAnswer, _chatCts.Token);
             var answer = ApplyAiNoteDirective(actionProcessedAnswer);
