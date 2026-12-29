@@ -35,4 +35,21 @@ public partial class MainWindow
             StatusText.Text = "Could not open the diagnostics folder: " + ex.GetType().Name;
         }
     }
+    private void TestDiagnostics_Click(object sender, RoutedEventArgs e)
+    {
+        if (!DeveloperDiagnostics.Enabled)
+        {
+            StatusText.Text = "Enable technical error / crash logs first, then run the diagnostics test.";
+            MessageBox.Show(this,
+                "Turn on 'Enable technical error / crash logs' first. Then click this test again.",
+                "Diagnostics are disabled", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        DeveloperDiagnostics.WriteEvent("DiagnosticsSelfTest",
+            "User-triggered diagnostics write test. No chat, screen, recording, or file content included.");
+        OpenDiagnosticsFolder_Click(sender, e);
+        StatusText.Text = "Diagnostics test event written locally. Check diagnostics.jsonl in the opened folder.";
+    }
+
 }
