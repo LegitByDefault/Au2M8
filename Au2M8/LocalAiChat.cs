@@ -152,6 +152,10 @@ public static class LocalAiChat
             start.ArgumentList.Add("-t");
             start.ArgumentList.Add(Math.Clamp(Environment.ProcessorCount - 1, 1, 6).ToString());
             start.ArgumentList.Add("--no-webui");
+            // Qwen3 relies on its Jinja chat template for role boundaries and
+            // enable_thinking=false. Without this, later turns can degrade into
+            // generic greeting/fallback responses instead of following the user turn.
+            start.ArgumentList.Add("--jinja");
 
             _server = new Process { StartInfo = start, EnableRaisingEvents = true };
             if (!_server.Start())
