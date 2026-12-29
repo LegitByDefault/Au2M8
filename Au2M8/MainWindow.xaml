@@ -136,18 +136,6 @@
         <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="#6B3A60"/></Trigger>
       </Style.Triggers>
     </Style>
-    <Style TargetType="{x:Type CheckBox}">
-      <Setter Property="Background" Value="#243448"/>
-      <Setter Property="BorderBrush" Value="#536A80"/>
-      <Setter Property="Padding" Value="5,3"/>
-      <Style.Triggers>
-        <Trigger Property="IsChecked" Value="True">
-          <Setter Property="Background" Value="#1D3C43"/>
-          <Setter Property="BorderBrush" Value="#4AB9C5"/>
-        </Trigger>
-        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
-      </Style.Triggers>
-    </Style>
     <Style TargetType="{x:Type TextBox}">
       <Setter Property="Background" Value="#0F1F2E"/>
       <Setter Property="Foreground" Value="#E6F1F8"/>
