@@ -7,6 +7,9 @@ using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 
 namespace Au2M8;
 
@@ -93,6 +96,7 @@ public partial class MainWindow : Window
         _hotkeyAvailable = Native.RegisterHotKey(windowHandle, HotkeyId, 0, 0x7B);
         _emergencyStopHotkeyAvailable = Native.RegisterHotKey(windowHandle, EmergencyStopHotkeyId, ModControl | ModAlt, 0x1B);
         DeveloperDiagnosticsCheck.IsChecked = DeveloperDiagnostics.Enabled;
+        ApplyAiVisualEffects();
         SendChatButton.IsEnabled = _aiEnabled;
         StopChatButton.IsEnabled = false;
         if (!_aiEnabled)
@@ -123,6 +127,44 @@ public partial class MainWindow : Window
         return 0;
     }
 
+    private void ApplyAiVisualEffects()
+    {
+        // The surrounding halo deliberately extends beyond the switch cluster so nearby
+        // header controls pick up the changing neon light without changing their layout.
+        var glow = new DropShadowEffect
+        {
+            Color = _aiEnabled ? Color.FromRgb(54, 226, 255) : Color.FromRgb(246, 76, 255),
+            BlurRadius = 42,
+            ShadowDepth = 0,
+            Opacity = 0.96
+        };
+        AiStatusGlow.Effect = glow;
+        var colorA = _aiEnabled ? Color.FromRgb(38, 198, 255) : Color.FromRgb(255, 54, 210);
+        var colorB = _aiEnabled ? Color.FromRgb(184, 255, 255) : Color.FromRgb(165, 104, 255);
+        glow.BeginAnimation(DropShadowEffect.ColorProperty, new ColorAnimation(colorA, colorB,
+            TimeSpan.FromSeconds(0.62)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
+        glow.BeginAnimation(DropShadowEffect.BlurRadiusProperty, new DoubleAnimation(25, 58,
+            TimeSpan.FromSeconds(0.58)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
+        glow.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(0.48, 1,
+            TimeSpan.FromSeconds(0.44)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
+
+        // Green is reserved for the verified offline state; brightness and a checkmark
+        // provide non-red/green cues for users with color-vision deficiencies.
+        OfflineModeLabel.Foreground = new SolidColorBrush(Color.FromRgb(166, 255, 91));
+        var offlineGlow = new DropShadowEffect
+        {
+            Color = Color.FromRgb(104, 255, 73),
+            BlurRadius = 24,
+            ShadowDepth = 0,
+            Opacity = 0.95
+        };
+        OfflineModeLabel.Effect = offlineGlow;
+        offlineGlow.BeginAnimation(DropShadowEffect.BlurRadiusProperty, new DoubleAnimation(13, 34,
+            TimeSpan.FromSeconds(0.72)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
+        offlineGlow.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(0.55, 1,
+            TimeSpan.FromSeconds(0.56)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
+    }
+
     private void AiMasterSwitch_Changed(object sender, RoutedEventArgs e)
     {
         _aiEnabled = AiMasterSwitch.IsChecked == true;
@@ -130,6 +172,8 @@ public partial class MainWindow : Window
         // Only touch sibling controls after the window has loaded.
         if (!IsLoaded) return;
         AiMasterSwitch.Content = _aiEnabled ? "AI SYSTEM: ON" : "AI SYSTEM: OFF";
+        OfflineCheckmark.Visibility = _aiEnabled ? Visibility.Collapsed : Visibility.Visible;
+        ApplyAiVisualEffects();
         if (!_aiEnabled)
         {
             // Turning AI off cancels only AI work and locks AI-originated desktop actions.
@@ -1169,7 +1213,7 @@ public partial class MainWindow : Window
             Height = 700,
             MinWidth = 600,
             MinHeight = 420,
-            Background = System.Windows.Media.Brushes.White,
+            Background = new SolidColorBrush(Color.FromRgb(13, 25, 38)),
             Content = new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -1180,7 +1224,7 @@ public partial class MainWindow : Window
                     TextWrapping = TextWrapping.Wrap,
                     FontSize = 13,
                     Margin = new Thickness(22),
-                    Foreground = System.Windows.Media.Brushes.DarkSlateGray
+                    Foreground = new SolidColorBrush(Color.FromRgb(216, 230, 239))
                 }
             }
         };

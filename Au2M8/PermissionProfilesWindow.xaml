@@ -3,17 +3,48 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Au2M8 Permission Profiles" Height="720" Width="920"
         MinHeight="620" MinWidth="800" WindowStartupLocation="CenterOwner"
-        Background="#F4F9FC" Foreground="#142B3A">
+        Background="#0D1926" Foreground="#E1EDF5">
+  <Window.Resources>
+    <Style TargetType="{x:Type Button}">
+      <Setter Property="Background" Value="#1D597B"/>
+      <Setter Property="Foreground" Value="#F0F8FC"/>
+      <Setter Property="BorderBrush" Value="#41647B"/>
+      <Setter Property="Padding" Value="11,7"/>
+      <Setter Property="Margin" Value="3"/>
+      <Setter Property="MinHeight" Value="32"/>
+    </Style>
+    <Style TargetType="{x:Type TextBox}">
+      <Setter Property="Background" Value="#0F1F2E"/>
+      <Setter Property="Foreground" Value="#E6F1F8"/>
+      <Setter Property="BorderBrush" Value="#49677C"/>
+      <Setter Property="CaretBrush" Value="#7CEBFF"/>
+      <Setter Property="Padding" Value="7,5"/>
+    </Style>
+    <Style TargetType="{x:Type ListBox}">
+      <Setter Property="Background" Value="#122235"/>
+      <Setter Property="Foreground" Value="#E1EDF5"/>
+      <Setter Property="BorderBrush" Value="#38546A"/>
+    </Style>
+    <Style TargetType="{x:Type CheckBox}">
+      <Setter Property="Foreground" Value="#E1EDF5"/>
+      <Setter Property="Background" Value="#1A3042"/>
+      <Setter Property="BorderBrush" Value="#66849A"/>
+    </Style>
+    <Style TargetType="{x:Type GroupBox}">
+      <Setter Property="Foreground" Value="#DCEAF3"/>
+      <Setter Property="BorderBrush" Value="#38546A"/>
+    </Style>
+  </Window.Resources>
   <Grid Margin="18">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel Grid.Row="0" Margin="0,0,0,12">
       <TextBlock Text="PERMISSION MANAGER" FontSize="22" FontWeight="Bold"/>
-      <TextBlock Text="Profiles define what Au2M8 may eventually authorize the local AI to do. Settings are stored locally." TextWrapping="Wrap" Foreground="#526D7C"/>
-      <TextBlock x:Name="ActiveProfileText" FontWeight="Bold" Foreground="#16704A" Margin="0,5,0,0"/>
+      <TextBlock Text="Profiles define what Au2M8 may eventually authorize the local AI to do. Settings are stored locally." TextWrapping="Wrap" Foreground="#A9BFCE"/>
+      <TextBlock x:Name="ActiveProfileText" FontWeight="Bold" Foreground="#83F2B0" Margin="0,5,0,0"/>
     </StackPanel>
     <Grid Grid.Row="1">
       <Grid.ColumnDefinitions><ColumnDefinition Width="230"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Border Grid.Column="0" Background="White" BorderBrush="#D7E6EF" BorderThickness="1" CornerRadius="10" Padding="10">
+      <Border Grid.Column="0" Background="#16283A" BorderBrush="#38546A" BorderThickness="1" CornerRadius="10" Padding="10">
         <DockPanel>
           <StackPanel DockPanel.Dock="Bottom">
             <TextBox x:Name="NewProfileNameBox" Margin="0,8,0,4" Padding="7" ToolTip="Name for a custom profile"/>
@@ -24,11 +55,11 @@
           <ListBox x:Name="ProfilesList" DisplayMemberPath="Name" SelectionChanged="ProfilesList_SelectionChanged" BorderThickness="0"/>
         </DockPanel>
       </Border>
-      <Border Grid.Column="2" Background="White" BorderBrush="#D7E6EF" BorderThickness="1" CornerRadius="10" Padding="16">
+      <Border Grid.Column="2" Background="White" BorderBrush="#38546A" BorderThickness="1" CornerRadius="10" Padding="16">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel>
             <TextBlock x:Name="ProfileNameText" FontSize="20" FontWeight="Bold"/>
-            <TextBlock x:Name="ProfileDescriptionText" TextWrapping="Wrap" Foreground="#526D7C" Margin="0,3,0,12"/>
+            <TextBlock x:Name="ProfileDescriptionText" TextWrapping="Wrap" Foreground="#A9BFCE" Margin="0,3,0,12"/>
             <TextBlock Text="DESKTOP ACCESS" FontWeight="Bold" Margin="0,4,0,5"/>
             <CheckBox x:Name="ScreenReadingCheck" Content="Read screen text and use local OCR" Margin="0,4"/>
             <CheckBox x:Name="MouseControlCheck" Content="Move mouse, click, scroll and drag" Margin="0,4"/>
@@ -40,7 +71,7 @@
             <CheckBox x:Name="MoveCopyFilesCheck" Content="Copy and move files" Margin="0,4"/>
             <CheckBox x:Name="DeleteFilesCheck" Content="Delete files (high impact)" Margin="0,4"/>
             <CheckBox x:Name="AccessWholeDrivesCheck" Content="Access whole drives (not just selected folders)" Margin="0,4"/>
-            <TextBlock Text="Allowed folder paths (one per line; blank means no folder-scoped grant)" FontSize="11" Foreground="#526D7C" Margin="0,8,0,3"/>
+            <TextBlock Text="Allowed folder paths (one per line; blank means no folder-scoped grant)" FontSize="11" Foreground="#A9BFCE" Margin="0,8,0,3"/>
             <TextBox x:Name="AllowedFoldersBox" Height="65" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
             <Separator Margin="0,10"/>
             <TextBlock Text="APPLICATIONS AND SYSTEM" FontWeight="Bold" Margin="0,4,0,5"/>
@@ -50,14 +81,14 @@
             <Separator Margin="0,10"/>
             <TextBlock Text="SAFETY" FontWeight="Bold" Margin="0,4,0,5"/>
             <CheckBox x:Name="RequireApprovalCheck" Content="Require confirmation for destructive or high-impact actions" IsChecked="True" Margin="0,4"/>
-            <TextBlock Text="These are saved profile definitions. They do not yet grant the AI operational access; the permission-enforcement layer must check every action before execution." Foreground="#8A4B20" TextWrapping="Wrap" FontSize="11" Margin="0,12,0,0"/>
+            <TextBlock Text="These are saved profile definitions. They do not yet grant the AI operational access; the permission-enforcement layer must check every action before execution." Foreground="#FFC17A" TextWrapping="Wrap" FontSize="11" Margin="0,12,0,0"/>
           </StackPanel>
         </ScrollViewer>
       </Border>
     </Grid>
     <DockPanel Grid.Row="2" Margin="0,12,0,0">
-      <TextBlock x:Name="StatusText" Text="Built-in profiles cannot be deleted." VerticalAlignment="Center" Foreground="#526D7C"/>
-      <Button DockPanel.Dock="Right" Content="Save profile changes" Click="SaveProfile_Click" Background="#DCEEFF"/>
+      <TextBlock x:Name="StatusText" Text="Built-in profiles cannot be deleted." VerticalAlignment="Center" Foreground="#A9BFCE"/>
+      <Button DockPanel.Dock="Right" Content="Save profile changes" Click="SaveProfile_Click" Background="#24445B"/>
     </DockPanel>
   </Grid>
 </Window>
