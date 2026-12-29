@@ -30,6 +30,25 @@ jobs:
       - name: Publish self-contained Windows x64 app
         run: dotnet publish .\Au2M8\Au2M8.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o .\artifacts\Au2M8-win-x64
 
+      - name: Smoke test WPF application startup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $app = (Resolve-Path 'artifacts/Au2M8-win-x64/Au2M8.exe').Path
+          $process = Start-Process -FilePath $app -PassThru
+          try {
+            Start-Sleep -Seconds 10
+            $process.Refresh()
+            if ($process.HasExited) {
+              throw "Au2M8 exited during its startup smoke test with code $($process.ExitCode)."
+            }
+            Write-Host 'Au2M8 WPF process remained alive for 10 seconds after launch.'
+          } finally {
+            if (-not $process.HasExited) {
+              Stop-Process -Id $process.Id -Force
+            }
+          }
+
       - name: Download and verify bundled offline AI runtime and model
         shell: pwsh
         run: |
