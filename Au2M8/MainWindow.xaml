@@ -283,7 +283,7 @@
                    Background="#0F1F2E" BorderBrush="#49677C" BorderThickness="1"/>
           <TextBox x:Name="ChatInputBox" Height="64" MinHeight="48" AcceptsReturn="True" SpellCheck.IsEnabled="True" TextWrapping="Wrap"
                    VerticalScrollBarVisibility="Auto" Margin="0,6,0,4"
-                   PreviewKeyDown="ChatInputBox_KeyDown"
+                   PreviewKeyDown="ChatInputBox_KeyDown" KeyDown="ChatInputBox_KeyDown"
                    ToolTip="Type a message. Press Enter to send; Shift+Enter inserts a new line. Turn on the AI master switch first."/>
           <WrapPanel Margin="0,2,0,4">
             <Button x:Name="SendChatButton" Content="Send" Click="SendChat_Click" Background="#1D597B" Foreground="White"/>
