@@ -30,6 +30,10 @@ jobs:
           $appVersion = "1.0.$env:GITHUB_RUN_NUMBER"
           dotnet build .\Au2M8\Au2M8.csproj -c Release -p:Version=$appVersion
 
+      - name: Run diagnostics persistence and write/read-back test
+        shell: pwsh
+        run: dotnet run --project .\tests\DiagnosticsSmoke\DiagnosticsSmoke.csproj -c Release
+
       - name: Verify AI switch placement and supported action wiring
         shell: pwsh
         run: |
