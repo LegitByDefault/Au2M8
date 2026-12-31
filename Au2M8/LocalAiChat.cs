@@ -46,11 +46,26 @@ public static class LocalAiChat
             };
             if (history is not null)
             {
-                foreach (var item in history.TakeLast(12))
+                // Keep recent conversational context bounded so long earlier messages
+                // cannot crowd the live permission briefing and the user's latest request
+                // out of the model's 4K-token context window.
+                const int maxHistoryMessages = 8;
+                const int maxHistoryCharacters = 6000;
+                var boundedHistory = new List<LocalChatMessage>();
+                var historyCharacters = 0;
+                foreach (var item in history
+                    .Where(item => (item.Role == "user" || item.Role == "assistant") && !string.IsNullOrWhiteSpace(item.Content))
+                    .TakeLast(12)
+                    .Reverse())
                 {
-                    if ((item.Role == "user" || item.Role == "assistant") && !string.IsNullOrWhiteSpace(item.Content))
-                        messages.Add(new { role = item.Role, content = item.Content });
+                    if (boundedHistory.Count >= maxHistoryMessages) break;
+                    if (item.Content.Length > maxHistoryCharacters - historyCharacters) break;
+                    boundedHistory.Add(item);
+                    historyCharacters += item.Content.Length;
                 }
+
+                foreach (var item in boundedHistory.AsEnumerable().Reverse())
+                    messages.Add(new { role = item.Role, content = item.Content });
             }
             messages.Add(new { role = "user", content = latestUserMessage ?? conversationPrompt });
 
