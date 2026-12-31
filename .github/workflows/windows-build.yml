@@ -351,9 +351,18 @@ jobs:
           }
           if (Test-Path (Join-Path $update 'Installer/Au2M8.msix')) { throw 'The lightweight update duplicates the MSIX already embedded in Au2M8-Updater.exe.' }
           if (Test-Path (Join-Path $update 'Installer/Au2M8.cer')) { throw 'The lightweight update duplicates the certificate already embedded in Au2M8-Updater.exe.' }
-          $unexpected = Get-ChildItem $update -Recurse -File | Where-Object { $_.Extension -in @('.gguf', '.dll') -or $_.DirectoryName -match '[\\/]Runtime([\\/]|$)' -or $_.DirectoryName -match '[\\/]Models([\\/]|$)' }
+          $files = @(Get-ChildItem $update -Recurse -File)
+          if ($files.Count -ne 2 -or ($files.Name -notcontains 'Au2M8-Updater.exe') -or ($files.Name -notcontains 'README.txt')) { throw 'The lightweight update must contain exactly the updater executable and README.' }
+          $unexpected = $files | Where-Object { $_.Extension -in @('.gguf', '.dll') -or $_.DirectoryName -match '[\\/]Runtime([\\/]|$)' -or $_.DirectoryName -match '[\\/]Models([\\/]|$)' }
           if ($unexpected) { throw 'The lightweight update unexpectedly contains AI model/runtime files.' }
-          $bytes = (Get-ChildItem $update -Recurse -File | Measure-Object -Property Length -Sum).Sum
+          $updaterSource = Get-Content 'Au2M8.Updater/Program.cs' -Raw
+          $updaterManifest = Get-Content 'Au2M8.Updater/app.manifest' -Raw
+          foreach ($required in @('Review and install update', 'TrustedPeople', 'expectedVersion', 'Get-AppxPackage', 'ForceUpdateFromAnyVersion', 'ScheduleSelfRemoval', 'Your local data and AI assets were left untouched')) {
+            if (-not $updaterSource.Contains($required)) { throw "One-click updater is missing required safety/verification behavior: $required" }
+          }
+          if ($updaterManifest -notmatch 'requestedExecutionLevel level="requireAdministrator"') { throw 'The updater must request Windows elevation before modifying the machine certificate store.' }
+          if ($updaterSource -match 'https?://|WebClient|HttpClient') { throw 'The offline updater must not introduce network access.' }
+          $bytes = ($files | Measure-Object -Property Length -Sum).Sum
           Write-Host ("Lightweight update verified. Uncompressed payload: {0:N1} MiB." -f ($bytes / 1MB))
 
       - name: Upload Windows release bundle
