@@ -78,8 +78,11 @@ public static class DeveloperDiagnostics
                     stackTrace = exception?.StackTrace,
                     innerExceptionType = exception?.InnerException?.GetType().FullName
                 };
-                File.AppendAllText(LogPath, JsonSerializer.Serialize(entry) + Environment.NewLine);
-                return File.Exists(LogPath) && new FileInfo(LogPath).Length > 0;
+                var serializedEntry = JsonSerializer.Serialize(entry);
+                File.AppendAllText(LogPath, serializedEntry + Environment.NewLine);
+                // Verify the actual appended record, not merely that a non-empty file exists.
+                // This makes the UI self-test report success only after read-back succeeds.
+                return File.ReadLines(LogPath).LastOrDefault() == serializedEntry;
             }
         }
         catch { return false; /* Diagnostics are best-effort and never interfere with safety controls. */ }
