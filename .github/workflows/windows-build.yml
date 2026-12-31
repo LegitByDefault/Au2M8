@@ -43,6 +43,7 @@ jobs:
           $awareness = Get-Content 'Au2M8/MainWindow.ApplicationAwareness.cs' -Raw
           $context = Get-Content 'Au2M8/MainWindow.ChatContext.cs' -Raw
           if ($code -notmatch 'BuildApplicationAwarenessPrompt\(\)') { throw 'Every chat turn must include the live Au2M8 application briefing.' }
+          if ($code -notmatch 'Current Au2M8 application version:.*GetDisplayedVersion\(\)' -or $awareness -notmatch 'Application version:.*GetDisplayedVersion\(\)') { throw 'The complete current Windows application version must be injected into every chat turn.' }
           foreach ($required in @('Active permission profile', 'AI master switch', 'Desktop action gate', 'Current activity', 'Allowed folder scope', 'High-impact approval policy', 'Main UI tabs', 'Recordings tab', 'Smart Actions tab', 'Queue tab', 'Privacy & Diagnostics tab', 'AutoTransferTextWhenStableCheck', 'RequestTextApprovalCheck', 'screen.read', 'mouse.move', 'keyboard.type', 'file.read', 'file.create', 'file.edit', 'file.copy', 'file.delete', 'app.launch', 'script.run', 'system.theme')) {
             if ($awareness -notmatch [regex]::Escape($required)) { throw "Live application awareness is missing: $required" }
           }
