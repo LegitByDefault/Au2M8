@@ -1228,7 +1228,7 @@ public partial class MainWindow : Window
             "10. Chat context panels: AI Notes are assistant-owned; Your Notes and Hardline Instructions are yours. " +
             "Each notes panel has an Include checkbox. Add folders in panel 04 and individual files in panel 05; tick only the sources the AI " +
             "should reference, and choose a refresh schedule per source (every message, 1/5/15 minutes, 1 hour, or manual). " +
-            "Refresh selected re-reads a manually selected source. Text is read locally with size limits.\n\n" +
+            "Refresh selected re-reads a manually selected source. Text is read locally with size limits. Recent conversation history is bounded to eight prior messages and 6,000 characters; optional AI Notes and Your Notes are each limited to 1,800 characters, and combined reference excerpts are limited to 3,000 characters. Hardline Instructions are preserved in full. These limits help keep the current question and live permission rules in the small local model's context.\n\n" +
             "11. AI desktop actions: choose a permission profile, then explicitly enable the AI action gate. " +
             "Supported actions include screen reading/OCR; mouse move, click, scroll and drag; keyboard text, limited navigation keys and allowlisted shortcuts (Ctrl+C/V/X/S/F/A/Z/Y, Ctrl+Shift+S, Alt+Tab, Win+E); " +
             "scoped file read/list/create/edit/copy/move/delete; launching a local .exe; running a local PowerShell script; and changing the current-user Windows light/dark theme. " +
