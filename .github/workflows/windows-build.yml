@@ -237,7 +237,7 @@ jobs:
                 @{ role = 'assistant'; content = 'Hello! How can I help?' },
                 @{ role = 'user'; content = 'What application are you integrated into, and what version is running? Answer briefly.' }
               )
-              n_predict = 64
+              n_predict = 96
               temperature = 0.0
               top_p = 0.9
               stream = $false
