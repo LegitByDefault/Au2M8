@@ -53,7 +53,7 @@ jobs:
           if ($context -notmatch 'integrated into the Au2M8 Windows desktop application') { throw 'The default system prompt must identify Au2M8 as the assistant host.' }
           if ($awareness -notmatch 'user-operated UI controls') { throw 'The assistant must not claim unsupported AI control over recording/playback.' }
           Write-Host 'Live Au2M8 identity, UI map, runtime state, tool catalog, and permission-awareness checks passed.'
-          if ($xaml -notmatch 'PreviewKeyDown="ChatInputBox_KeyDown"' -or $xaml -match 'KeyDown="ChatInputBox_KeyDown"') { throw 'Chat Enter must be handled once during the preview/tunnel phase, without a duplicate bubbling handler.' }
+          if ($xaml -notmatch 'PreviewKeyDown="ChatInputBox_KeyDown"' -or $xaml -match '(?<!Preview)KeyDown="ChatInputBox_KeyDown"') { throw 'Chat Enter must be handled once during the preview/tunnel phase, without a duplicate bubbling handler.' }
           if ($code -notmatch 'e.Handled = true;[\s\S]*if \(!_aiEnabled\)[\s\S]*if \(_chatRunning\)') { throw 'Chat Enter must mark the key handled and distinguish AI-off from an already-running response.' }
           if ($chat -notmatch 'messages.Add\(new \{ role = item.Role, content = item.Content \}\)') { throw 'Local chat history is not sent as structured user/assistant turns.' }
           if ($code -notmatch '_savedChatMemory.TakeLast\(12\).SkipLast\(1\).ToList\(\)') { throw 'The current user message must be sent once, after prior structured history.' }
