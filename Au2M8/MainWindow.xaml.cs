@@ -1032,10 +1032,17 @@ public partial class MainWindow : Window
             System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift))
             return;
 
+        // Handle Enter during the preview/tunnel phase so the TextBox never inserts
+        // a newline or allows a second bubbling handler to submit the same message.
         e.Handled = true;
-        if (!SendChatButton.IsEnabled)
+        if (!_aiEnabled)
         {
-            ChatMemoryStatusText.Text = "Turn on the AI master switch to send a message. Recording and playback work independently.";
+            ChatMemoryStatusText.Text = "AI is off. Turn on the AI master switch to send a message. Recording and playback work independently.";
+            return;
+        }
+        if (_chatRunning)
+        {
+            ChatMemoryStatusText.Text = "A response is still being generated. Press Stop before sending another message.";
             return;
         }
 
